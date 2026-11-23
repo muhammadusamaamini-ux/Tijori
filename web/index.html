@@ -100,6 +100,19 @@ header .title svg{width:30px;height:30px}
 .gen label{display:flex;align-items:center;gap:6px}
 .gen label input{accent-color:var(--accent);width:18px;height:18px}
 .btns{display:flex;gap:10px}
+.xf{display:flex;flex-direction:column;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 10px 10px 12px;margin-bottom:8px}
+.xf .top{display:flex;gap:6px;align-items:center}
+.xf input.lab{flex:1;min-width:0;background:transparent;border:0;border-bottom:1px dashed var(--line);color:var(--muted);font-size:14px;padding:4px 2px;outline:none}
+.xf input.lab:focus{border-bottom-color:var(--accent)}
+.xf .val{position:relative}
+.xf .val input{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 12px;color:var(--text);font-size:16px;outline:none}
+.xf .val input:focus{border-color:var(--accent)}
+.pill{padding:6px 10px;border-radius:999px;font-size:12.5px;border:1px solid var(--line);color:var(--muted);display:flex;align-items:center;gap:5px;white-space:nowrap}
+.pill.on{border-color:var(--accent);color:var(--accent)}
+.xdel{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:var(--muted);font-size:20px}
+.quick{display:flex;flex-wrap:wrap;gap:7px;margin:2px 0 10px}
+.quick button{padding:8px 11px;border-radius:999px;background:var(--card);border:1px dashed var(--line);font-size:13.5px;color:var(--text)}
+.quick button::before{content:"+ ";color:var(--accent);font-weight:700}
 .btns .btn{flex:1}
 .kv{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 6px 10px 14px;display:flex;align-items:center;gap:6px}
 .kv .v{flex:1;min-width:0}
@@ -195,6 +208,10 @@ header .title svg{width:30px;height:30px}
       <div class="r"><span>Length <b id="e-len-v">16</b></span><input type="range" id="e-len" min="8" max="40" value="16"></div>
       <div class="r"><label><input type="checkbox" id="e-sym" checked>Symbols</label><label><input type="checkbox" id="e-num" checked>Numbers</label><span style="flex:1"></span><button class="btn" id="e-gen-go" style="padding:9px 14px;font-size:14px">New</button></div>
     </div>
+    <div><div class="lbl">More details <span style="opacity:.8">(card number, PIN, security code…)</span></div>
+      <div id="e-xf"></div>
+      <div class="quick" id="e-quick"></div>
+      <button class="btn ghost" id="e-addf" style="width:100%">+ Add your own detail</button></div>
     <div><div class="lbl">Website (optional)</div><div class="field"><input id="e-url" placeholder="e.g. mail.google.com" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div>
     <div><div class="lbl" id="e-nl">Notes (optional)</div><div class="field"><textarea id="e-notes" autocomplete="off" spellcheck="false"></textarea></div></div>
     <div class="msg" id="e-msg"></div>
@@ -211,6 +228,8 @@ header .title svg{width:30px;height:30px}
     <button class="set hidden" id="st-fp"><svg width="26" height="26"><use href="#i-fp"/></svg><span class="t">Unlock with fingerprint<small id="st-fp-s">Open Tijori with your fingerprint. Your master password still works too.</small></span><span class="sw" id="st-fp-sw"></span></button>
     <div class="set" style="flex-direction:column;align-items:stretch;gap:10px"><span class="t">Lock automatically<small id="st-al-s">Tijori locks after this long without being used.</small></span>
       <div class="seg" id="st-al"><button data-m="1">1 min</button><button data-m="3">3 min</button><button data-m="5">5 min</button><button data-m="15">15 min</button></div></div>
+    <div class="set" style="flex-direction:column;align-items:stretch;gap:10px"><span class="t">Clear copied passwords after<small>Copied passwords and hidden details are wiped from the clipboard after this time.</small></span>
+      <div class="seg" id="st-cl"><button data-s="10">10 s</button><button data-s="20">20 s</button><button data-s="30">30 s</button><button data-s="60">1 min</button></div></div>
     <button class="set" id="st-bk"><svg width="26" height="26"><use href="#i-up"/></svg><span class="t">Save a backup<small>Saves a locked file (choose Google Drive). Only your master password opens it.</small></span></button>
     <button class="set" id="st-rs"><svg width="26" height="26"><use href="#i-down"/></svg><span class="t">Load a backup<small>Adds accounts from a Tijori backup file, for example the one from your other device.</small></span></button>
     <button class="set" id="st-cp"><svg width="26" height="26"><use href="#i-key"/></svg><span class="t">Change master password</span></button>
@@ -306,9 +325,9 @@ const P = {
     if (W) return await W.save(s);
     localStorage.setItem('tijori.vault', s); return true;
   },
-  copy(t) {
-    if (A) return A.copy(t);
-    if (W) return W.copy(t);
+  copy(t, ms) {
+    if (A) return A.copyFor ? A.copyFor(t, ms) : A.copy(t);
+    if (W) return W.copy(t, ms);
     try { navigator.clipboard.writeText(t); } catch (e) { /* ignore */ }
   },
   async saveBackup(name, text) {
@@ -407,10 +426,18 @@ let filter = 'all';
 const CATS = {
   email: { name: 'Email & Google', short: 'Email', color: 'var(--email)', user: 'Email address', notes: 'Notes (recovery phone, recovery email…)' },
   social: { name: 'Social media', short: 'Social', color: 'var(--social)', user: 'Username, email or phone', notes: 'Notes (optional)' },
-  bank: { name: 'Banking', short: 'Banking', color: 'var(--bank)', user: 'Username, customer ID or card', notes: 'Notes (account number, PIN, security questions…)' },
+  bank: { name: 'Banking', short: 'Banking', color: 'var(--bank)', user: 'Username, customer ID or card', notes: 'Notes (optional)' },
   other: { name: 'Other', short: 'Other', color: 'var(--other)', user: 'Username or email', notes: 'Notes (optional)' },
 };
 const ORDER = ['email', 'social', 'bank', 'other'];
+// One-tap details for each type: [name, hidden?]
+const QUICK = {
+  bank: [['Card number', 1], ['ATM PIN', 1], ['Security code (CVV)', 1], ['Expiry date', 0], ['App PIN', 1], ['Transaction PIN', 1], ['Account number / IBAN', 0]],
+  email: [['Recovery email', 0], ['Recovery phone', 0], ['Backup codes', 1]],
+  social: [['Phone number', 0], ['Recovery email', 0], ['Backup codes', 1]],
+  other: [['PIN', 1], ['Security question', 0], ['Answer', 1]],
+};
+const clipSec = () => (vault && vault.settings && vault.settings.clipSec) || 30;
 const live = () => (vault ? vault.entries.filter((e) => !e.deleted) : []);
 const uid = () => b64(rand(12)).replace(/[+/=]/g, '');
 
@@ -559,6 +586,7 @@ function lock() {
   dek = null; vault = null;
   closeAllSheets();
   $('m-list').innerHTML = ''; $('v-body').innerHTML = ''; $('m-q').value = '';
+  $('e-xf').innerHTML = ''; xf = [];
   ['e-title', 'e-user', 'e-pass', 'e-url', 'e-notes', 'cp-old', 'cp-new', 'cp-new2', 'ip-pw', 'l-pw'].forEach((id) => ($(id).value = ''));
   resetEyes();
   show('lock');
@@ -628,7 +656,8 @@ function render() {
 
   const q = $('m-q').value.trim().toLowerCase();
   const items = all.filter((e) => (filter === 'all' || e.cat === filter)
-      && (!q || [e.title, e.user, e.url, e.notes].some((x) => String(x || '').toLowerCase().includes(q))))
+      && (!q || [e.title, e.user, e.url, e.notes].concat((e.fields || []).map((f) => f.label + ' ' + (f.hidden ? '' : f.value)))
+        .some((x) => String(x || '').toLowerCase().includes(q))))
     .sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }));
   const list = $('m-list');
   if (!all.length) {
@@ -652,8 +681,8 @@ $('m-q').oninput = render;
 $('m-lock').onclick = lock;
 
 function copyIt(text, what) {
-  P.copy(text);
-  toast(what + '. It will be cleared in 30 seconds.');
+  P.copy(text, clipSec() * 1000);
+  toast(what + '. It will be cleared in ' + (clipSec() >= 60 ? '1 minute' : clipSec() + ' seconds') + '.');
 }
 
 // ---------- view ----------
@@ -669,13 +698,24 @@ function view(e) {
   if (e.user) parts.push(kv(CATS[e.cat].user, esc(e.user), { btns: copyBtn('user') }));
   if (e.pass) parts.push(kv('Password', '••••••••••', { cls: 'mono', id: 'v-pass',
     btns: `<button class="icon-btn" id="v-eye" title="Show"><svg width="22" height="22"><use href="#i-eye"/></svg></button>` + copyBtn('pass') }));
+  (e.fields || []).forEach((f, i) => {
+    if (!f.value) return;
+    parts.push(kv(esc(f.label || 'Detail'), f.hidden ? '••••••' : esc(f.value), { cls: 'mono', id: 'v-f' + i,
+      btns: (f.hidden ? `<button class="icon-btn" data-show="${i}" title="Show"><svg width="22" height="22"><use href="#i-eye"/></svg></button>` : '') + copyBtn('f' + i) }));
+  });
   if (e.url) parts.push(kv('Website', esc(e.url), { btns: copyBtn('url') }));
   if (e.notes) parts.push(kv('Notes', esc(e.notes), { cls: 'notes', btns: copyBtn('notes') }));
   parts.push(`<div class="meta">${CATS[e.cat].name} · changed ${new Date(e.updated).toLocaleDateString()}</div>`);
   $('v-body').innerHTML = parts.join('');
   $('v-body').querySelectorAll('[data-c]').forEach((b) => (b.onclick = () => {
     const k = b.dataset.c;
+    if (/^f\d+$/.test(k)) { const f = e.fields[+k.slice(1)]; copyIt(f.value, (f.label || 'Detail') + ' copied'); return; }
     copyIt(e[k], { user: 'Username copied', pass: 'Password copied', url: 'Website copied', notes: 'Notes copied' }[k]);
+  }));
+  $('v-body').querySelectorAll('[data-show]').forEach((b) => (b.onclick = () => {
+    const i = +b.dataset.show, el = $('v-f' + i), on = el.dataset.on === '1';
+    el.textContent = on ? '••••••' : e.fields[i].value; el.dataset.on = on ? '0' : '1';
+    b.querySelector('use').setAttribute('href', on ? '#i-eye' : '#i-eyeoff');
   }));
   const eye = $('v-eye');
   if (eye) eye.onclick = () => {
@@ -689,10 +729,43 @@ $('v-edit').onclick = () => edit(viewing);
 
 // ---------- add / edit ----------
 let editing = null, editCat = 'email';
+let xf = [];
+function paintXf() {
+  $('e-xf').innerHTML = xf.map((f, i) => `<div class="xf" data-i="${i}">
+      <div class="top"><input class="lab" value="${esc(f.label)}" placeholder="Name, e.g. ATM PIN" autocomplete="off" spellcheck="false">
+        <button class="pill${f.hidden ? ' on' : ''}" data-h><svg width="14" height="14"><use href="#i-lock"/></svg>${f.hidden ? 'Hidden' : 'Visible'}</button>
+        <button class="xdel" data-x title="Remove">×</button></div>
+      <div class="val"><input type="${f.hidden ? 'password' : 'text'}" value="${esc(f.value)}" placeholder="Value" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    </div>`).join('');
+  $('e-xf').querySelectorAll('.xf').forEach((row) => {
+    const f = xf[+row.dataset.i];
+    const lab = row.querySelector('.lab'), val = row.querySelector('.val input');
+    lab.oninput = () => (f.label = lab.value);
+    val.oninput = () => (f.value = val.value);
+    row.querySelector('[data-h]').onclick = (ev) => {
+      f.hidden = !f.hidden; const b = ev.currentTarget;
+      b.classList.toggle('on', f.hidden); b.lastChild.textContent = f.hidden ? 'Hidden' : 'Visible';
+      val.type = f.hidden ? 'password' : 'text';
+    };
+    row.querySelector('[data-x]').onclick = () => { xf.splice(+row.dataset.i, 1); paintXf(); };
+  });
+  const have = new Set(xf.map((f) => f.label.trim().toLowerCase()));
+  $('e-quick').innerHTML = (QUICK[editCat] || []).filter(([n]) => !have.has(n.toLowerCase()))
+    .map(([n, h]) => `<button data-n="${esc(n)}" data-hd="${h}">${esc(n)}</button>`).join('');
+  $('e-quick').querySelectorAll('button').forEach((b) => (b.onclick = () => addField(b.dataset.n, b.dataset.hd === '1')));
+}
+function addField(label, hidden) {
+  xf.push({ id: uid(), label, value: '', hidden });
+  paintXf();
+  const rows = $('e-xf').querySelectorAll('.xf');
+  const row = rows[rows.length - 1];
+  (label ? row.querySelector('.val input') : row.querySelector('.lab')).focus();
+}
 function paintCats() {
   $('e-cats').innerHTML = ORDER.map((c) => `<button class="cat${c === editCat ? ' on' : ''}" data-c="${c}">${CATS[c].short}</button>`).join('');
   $('e-cats').querySelectorAll('.cat').forEach((b) => (b.onclick = () => { editCat = b.dataset.c; paintCats(); }));
   $('e-ul').textContent = CATS[editCat].user;
+  paintXf();
   $('e-nl').textContent = CATS[editCat].notes;
 }
 function edit(e) {
@@ -704,6 +777,7 @@ function edit(e) {
   $('e-pass').value = e ? e.pass : '';
   $('e-url').value = e ? e.url : '';
   $('e-notes').value = e ? e.notes : '';
+  xf = e && e.fields ? e.fields.map((f) => Object.assign({}, f)) : [];
   $('e-msg').textContent = '';
   $('e-gen').classList.add('hidden');
   $('e-del').classList.toggle('hidden', !e);
@@ -720,13 +794,15 @@ function newPw() {
   document.querySelector('[data-eye="e-pass"] use').setAttribute('href', '#i-eyeoff');
 }
 $('e-gen-go').onclick = newPw;
+$('e-addf').onclick = () => addField('', true);
 $('e-len').oninput = () => { $('e-len-v').textContent = $('e-len').value; newPw(); };
 $('e-sym').onchange = newPw; $('e-num').onchange = newPw;
 $('e-save').onclick = async () => {
   const title = $('e-title').value.trim();
   if (!title) { $('e-msg').textContent = 'Give it a name, for example "Gmail (personal)".'; return; }
   const now = Date.now();
-  const data = { cat: editCat, title, user: $('e-user').value.trim(), pass: $('e-pass').value, url: $('e-url').value.trim(), notes: $('e-notes').value.trim(), updated: now };
+  const data = { cat: editCat, title, user: $('e-user').value.trim(), pass: $('e-pass').value, url: $('e-url').value.trim(), notes: $('e-notes').value.trim(), updated: now,
+    fields: xf.map((f) => ({ id: f.id, label: f.label.trim() || 'Detail', value: f.value.trim(), hidden: !!f.hidden })).filter((f) => f.value) };
   let e = editing;
   if (e) Object.assign(e, data);
   else { e = Object.assign({ id: uid(), created: now }, data); vault.entries.push(e); }
@@ -753,7 +829,7 @@ async function openSettings() {
   $('st-fp-s').textContent = st === 'noenroll'
     ? 'Add a fingerprint in your phone settings first (Settings → Security).'
     : 'Open Tijori with your fingerprint. Tijori still asks for the master password once a week.';
-  paintAutoLock();
+  paintAutoLock(); paintClip();
   $('st-al-s').textContent = P.kind === 'android'
     ? 'Tijori always locks when you leave it. It also locks after this long without being used.'
     : 'Tijori locks when you minimise it, and after this long without being used.';
@@ -763,6 +839,13 @@ async function openSettings() {
   openSheet('st');
 }
 $('m-set').onclick = openSettings;
+function paintClip() {
+  $('st-cl').querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.s === clipSec()));
+}
+$('st-cl').querySelectorAll('button').forEach((b) => (b.onclick = async () => {
+  vault.settings = Object.assign(vault.settings || {}, { clipSec: +b.dataset.s });
+  paintClip(); await persist();
+}));
 function paintAutoLock() {
   const v = (vault.settings && vault.settings.autoLock) || 3;
   $('st-al').querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.m === v));

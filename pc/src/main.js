@@ -89,11 +89,12 @@ ipcMain.handle('vault:save', (e, s) => {
 
 // ---------- clipboard: cleared after 30 seconds ----------
 let clipTimer = null;
-ipcMain.handle('clip:copy', (e, text) => {
+ipcMain.handle('clip:copy', (e, text, ms) => {
   const t = String(text);
+  const wait = Math.max(5000, Math.min(120000, Number(ms) || 30000));
   clipboard.writeText(t);
   clearTimeout(clipTimer);
-  clipTimer = setTimeout(() => { if (clipboard.readText() === t) clipboard.clear(); }, 30000);
+  clipTimer = setTimeout(() => { if (clipboard.readText() === t) clipboard.clear(); }, wait);
 });
 app.on('before-quit', () => { if (clipTimer) { clipboard.clear(); } });
 

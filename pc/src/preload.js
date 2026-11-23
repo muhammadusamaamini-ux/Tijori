@@ -6,7 +6,7 @@ contextBridge.exposeInMainWorld('tijoriPC', {
   checkUpdates: () => ipcRenderer.invoke('upd:check'),
   load: () => ipcRenderer.invoke('vault:load'),
   save: (s) => ipcRenderer.invoke('vault:save', s),
-  copy: (t) => ipcRenderer.invoke('clip:copy', t),
+  copy: (t, ms) => ipcRenderer.invoke('clip:copy', t, ms),
   saveBackup: (name, text) => ipcRenderer.invoke('backup:save', { name, text }),
   openBackup: () => ipcRenderer.invoke('backup:open'),
 });

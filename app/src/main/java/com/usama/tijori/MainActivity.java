@@ -278,7 +278,12 @@ public class MainActivity extends Activity {
         public String save(String s) { return saveVault(s) ? "ok" : "error"; }
 
         @JavascriptInterface
-        public void copy(String text) {
+        public void copy(String text) { copyFor(text, (int) CLIP_CLEAR_MS); }
+
+        /** Copies, then wipes the clipboard after ms milliseconds (10 seconds to 2 minutes). */
+        @JavascriptInterface
+        public void copyFor(String text, int ms) {
+            final long delay = Math.max(5_000, Math.min(120_000, ms));
             runOnUiThread(() -> {
                 ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
                 if (cm == null) return;
@@ -289,7 +294,7 @@ public class MainActivity extends Activity {
                 clip.getDescription().setExtras(extras);
                 cm.setPrimaryClip(clip);
                 main.removeCallbacks(clearClip);
-                main.postDelayed(clearClip, CLIP_CLEAR_MS);
+                main.postDelayed(clearClip, delay);
             });
         }
 

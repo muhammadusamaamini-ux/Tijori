@@ -1,0 +1,57 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.usama.tijori'
+    compileSdk 34
+
+    defaultConfig {
+        // This ID never changes, so every update installs over the old one and keeps your passwords.
+        applicationId 'com.usama.tijori'
+        minSdk 24
+        targetSdk 34
+        def buildNumber = (project.findProperty('buildNumber') ?: '1').toString().toInteger()
+        versionCode buildNumber
+        versionName "build " + buildNumber
+    }
+
+    // The app page (web/index.html) is shared with the Windows app.
+    sourceSets {
+        main { assets.srcDirs = ['../web'] }
+    }
+
+    // One fixed signing key, so every new build installs over the old one.
+    signingConfigs {
+        release {
+            storeFile file('tijori.keystore')
+            storePassword 'X9wYaAnwJyp-YvYbcEfwhdEF'
+            keyAlias 'tijori'
+            keyPassword 'X9wYaAnwJyp-YvYbcEfwhdEF'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+        debug {
+            signingConfig signingConfigs.release
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+}

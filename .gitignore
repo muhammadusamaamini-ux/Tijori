@@ -1,0 +1,10 @@
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+pc/node_modules/
+pc/dist/
+pc/src/web/
+pc/resources/release-notes.md

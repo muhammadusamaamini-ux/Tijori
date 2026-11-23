@@ -1,0 +1,12 @@
+// Gives the passwords page a few small helpers. The page gets nothing else from Windows.
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('tijoriPC', {
+  version: () => ipcRenderer.invoke('app:version'),
+  checkUpdates: () => ipcRenderer.invoke('upd:check'),
+  load: () => ipcRenderer.invoke('vault:load'),
+  save: (s) => ipcRenderer.invoke('vault:save', s),
+  copy: (t) => ipcRenderer.invoke('clip:copy', t),
+  saveBackup: (name, text) => ipcRenderer.invoke('backup:save', { name, text }),
+  openBackup: () => ipcRenderer.invoke('backup:open'),
+});

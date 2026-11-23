@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- The page may not load or send anything over the internet. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Tijori</title>
+<style>
+:root{
+  --bg:#0d1417; --panel:#141e22; --card:#18252a; --line:#25363c; --text:#e9eef0; --muted:#8fa3a9;
+  --accent:#d9a441; --accent2:#f0c46a; --ok:#58c48c; --bad:#e46a5e; --ink:#0d1417;
+  --email:#5aa6e8; --social:#c27ce0; --bank:#58c48c; --other:#d9a441;
+  --r:16px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text)}
+body{overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+input,textarea{user-select:text;-webkit-user-select:text}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.screen{position:fixed;inset:0;display:none;flex-direction:column}
+.screen.on{display:flex}
+.hidden{display:none!important}
+
+/* ---------- lock & setup ---------- */
+.gate{align-items:center;justify-content:center;padding:28px 22px;overflow:auto}
+.gate .box{width:100%;max-width:380px;display:flex;flex-direction:column;gap:14px}
+.logo{width:84px;height:84px;margin:0 auto 4px}
+.gate h1{margin:0;text-align:center;font-size:26px;letter-spacing:.5px}
+.gate p.sub{margin:0 0 6px;text-align:center;color:var(--muted);font-size:14.5px;line-height:1.45}
+.field{position:relative}
+.field input,.field textarea,.field select{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:14px 46px 14px 14px;color:var(--text);font-size:16px;outline:none}
+.field textarea{padding-right:14px;min-height:84px;resize:vertical;font-family:inherit}
+.field input:focus,.field textarea:focus{border-color:var(--accent)}
+.field .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--muted)}
+.btn{background:var(--accent);color:var(--ink);font-weight:700;border-radius:12px;padding:14px 16px;font-size:16px;text-align:center}
+.btn:active{background:var(--accent2)}
+.btn[disabled]{opacity:.45}
+.btn.ghost{background:var(--card);color:var(--text);border:1px solid var(--line);font-weight:600}
+.btn.danger{background:var(--bad);color:#fff}
+.fp{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:6px;color:var(--accent);font-weight:600}
+.fp .ring{width:78px;height:78px;border-radius:50%;border:2px solid var(--accent);display:grid;place-items:center}
+.msg{min-height:20px;text-align:center;font-size:14px;color:var(--bad);line-height:1.4}
+.msg.info{color:var(--muted)}
+.meter{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--bad);transition:width .2s,background .2s}
+.hint{font-size:13px;color:var(--muted);line-height:1.4}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--text);line-height:1.4}
+.check input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--accent);flex:none}
+
+/* ---------- main ---------- */
+header{display:flex;align-items:center;gap:6px;padding:calc(10px + env(safe-area-inset-top)) 12px 6px 16px}
+header .title{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:700;flex:1}
+header .title svg{width:30px;height:30px}
+.icon-btn{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:var(--muted)}
+.icon-btn:active{background:var(--card)}
+.search{margin:6px 14px 4px;position:relative}
+.search input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px 12px 42px;color:var(--text);font-size:16px;outline:none}
+.search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:8px 14px 6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 13px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14px;color:var(--muted);white-space:nowrap}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--ink);font-weight:700}
+.chip b{font-weight:600;opacity:.75;margin-left:4px}
+.list{flex:1;overflow-y:auto;padding:6px 14px 110px}
+.row{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:11px 8px 11px 12px;margin-bottom:9px}
+.row:active{background:var(--card)}
+.av{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:18px;color:var(--ink);flex:none}
+.row .t{flex:1;min-width:0}
+.row .t div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t .n{font-weight:650;font-size:16px}
+.row .t .u{font-size:13.5px;color:var(--muted);margin-top:2px}
+.row .k{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--accent)}
+.row .k:active{background:var(--card)}
+.empty{text-align:center;color:var(--muted);padding:60px 20px;line-height:1.5}
+.fab{position:fixed;right:18px;bottom:calc(20px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:18px;background:var(--accent);color:var(--ink);display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+
+/* ---------- sheets ---------- */
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:20}
+.veil.on{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:92%;background:var(--panel);border-radius:22px 22px 0 0;border-top:1px solid var(--line);
+  z-index:21;display:none;flex-direction:column;padding:8px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheet.on{display:flex}
+@media (min-width:700px){.sheet{left:50%;right:auto;width:560px;transform:translateX(-50%);bottom:auto;top:6%;border-radius:22px;border:1px solid var(--line)}}
+.grab{width:42px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
+.sheet h2{margin:0 0 12px;font-size:19px;display:flex;align-items:center;gap:10px}
+.sheet h2 span{flex:1}
+.sheet h2 .av{flex:none;width:38px;height:38px;font-size:17px}
+.sheet .body{overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding-bottom:4px}
+.lbl{font-size:13px;color:var(--muted);margin:0 0 6px 2px}
+.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cat{padding:10px 4px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:12.5px;text-align:center;color:var(--muted)}
+.cat.on{border-color:var(--accent);color:var(--text);background:#22302f}
+.gen{display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.gen .r{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+.gen input[type=range]{flex:1;accent-color:var(--accent)}
+.gen label{display:flex;align-items:center;gap:6px}
+.gen label input{accent-color:var(--accent);width:18px;height:18px}
+.btns{display:flex;gap:10px}
+.btns .btn{flex:1}
+.kv{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 6px 10px 14px;display:flex;align-items:center;gap:6px}
+.kv .v{flex:1;min-width:0}
+.kv .v small{display:block;font-size:12.5px;color:var(--muted);margin-bottom:3px}
+.kv .v div{font-size:16px;word-break:break-all;user-select:text;-webkit-user-select:text}
+.kv .v div.mono{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;letter-spacing:.5px}
+.kv .v div.notes{white-space:pre-wrap;word-break:break-word}
+.meta{font-size:12.5px;color:var(--muted);text-align:center}
+.set{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 14px;text-align:left;width:100%}
+.set .t{flex:1}
+.set .t small{display:block;color:var(--muted);font-size:13px;margin-top:2px;line-height:1.35}
+.set svg{color:var(--accent);flex:none}
+.sw{width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s}
+.sw.on{background:var(--accent)}
+.sw.on::after{left:21px}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;padding:9px 0;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:13.5px;color:var(--muted)}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:var(--ink);font-weight:700}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b3b40;color:var(--text);padding:11px 18px;border-radius:12px;
+  font-size:14.5px;z-index:40;opacity:0;pointer-events:none;transition:opacity .2s;max-width:88%;text-align:center;line-height:1.35}
+.toast.on{opacity:1}
+.busy{position:fixed;inset:0;background:rgba(13,20,23,.7);z-index:50;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:var(--muted)}
+.busy.on{display:flex}
+.spin{width:40px;height:40px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<!-- ============ first-time setup ============ -->
+<section class="screen gate" id="setup">
+  <div class="box">
+    <svg class="logo" viewBox="0 0 96 96"><use href="#i-logo"/></svg>
+    <h1>Welcome to Tijori</h1>
+    <p class="sub">Your passwords, locked on this device. First, choose a <b>master password</b>. It's the only password you'll ever need to remember.</p>
+    <div class="field"><input id="s-pw" type="password" placeholder="Master password" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="eye" data-eye="s-pw"><svg width="22" height="22"><use href="#i-eye"/></svg></button></div>
+    <div class="meter"><i id="s-meter"></i></div>
+    <div class="hint" id="s-hint">Use at least 10 characters. Four or five random words work well, like <i>mango river lamp 47 cloud</i>.</div>
+    <div class="field"><input id="s-pw2" type="password" placeholder="Type it again" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="eye" data-eye="s-pw2"><svg width="22" height="22"><use href="#i-eye"/></svg></button></div>
+    <label class="check"><input type="checkbox" id="s-ok"><span>I've written my master password on paper and kept it safe. <b>If I forget it, nobody can open my passwords, not even Tijori.</b></span></label>
+    <div class="msg" id="s-msg"></div>
+    <button class="btn" id="s-go">Create my Tijori</button>
+  </div>
+</section>
+
+<!-- ============ lock screen ============ -->
+<section class="screen gate" id="lock">
+  <div class="box">
+    <svg class="logo" viewBox="0 0 96 96"><use href="#i-logo"/></svg>
+    <h1>Tijori is locked</h1>
+    <p class="sub" id="l-sub">Enter your master password.</p>
+    <div class="field"><input id="l-pw" type="password" placeholder="Master password" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="eye" data-eye="l-pw"><svg width="22" height="22"><use href="#i-eye"/></svg></button></div>
+    <div class="msg" id="l-msg"></div>
+    <button class="btn" id="l-go">Unlock</button>
+    <button class="fp hidden" id="l-fp"><span class="ring"><svg width="44" height="44"><use href="#i-fp"/></svg></span>Use fingerprint</button>
+  </div>
+</section>
+
+<!-- ============ main ============ -->
+<section class="screen" id="main">
+  <header>
+    <div class="title"><svg viewBox="0 0 96 96"><use href="#i-logo"/></svg>Tijori</div>
+    <button class="icon-btn" id="m-lock" title="Lock now"><svg width="24" height="24"><use href="#i-lock"/></svg></button>
+    <button class="icon-btn" id="m-set" title="Settings"><svg width="24" height="24"><use href="#i-gear"/></svg></button>
+  </header>
+  <div class="search"><svg width="20" height="20"><use href="#i-search"/></svg><input id="m-q" type="search" placeholder="Search accounts" autocomplete="off" spellcheck="false"></div>
+  <div class="chips" id="m-chips"></div>
+  <div class="list" id="m-list"></div>
+  <button class="fab" id="m-add" title="Add account"><svg width="28" height="28"><use href="#i-plus"/></svg></button>
+</section>
+
+<div class="veil" id="veil"></div>
+
+<!-- view an account -->
+<div class="sheet" id="v">
+  <div class="grab"></div>
+  <h2><span class="av" id="v-av"></span><span id="v-title"></span><button class="icon-btn" id="v-edit" title="Edit"><svg width="22" height="22"><use href="#i-edit"/></svg></button></h2>
+  <div class="body" id="v-body"></div>
+</div>
+
+<!-- add / edit an account -->
+<div class="sheet" id="e">
+  <div class="grab"></div>
+  <h2><span id="e-h">Add account</span></h2>
+  <div class="body">
+    <div><div class="lbl">Type</div><div class="cats" id="e-cats"></div></div>
+    <div><div class="lbl">Name</div><div class="field"><input id="e-title" placeholder="e.g. Gmail (personal), HBL, Facebook" autocomplete="off" spellcheck="false"></div></div>
+    <div><div class="lbl" id="e-ul">Email or username</div><div class="field"><input id="e-user" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div>
+    <div><div class="lbl">Password</div><div class="field"><input id="e-pass" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="eye" data-eye="e-pass"><svg width="22" height="22"><use href="#i-eye"/></svg></button></div></div>
+    <button class="btn ghost" id="e-gen-t">Make a strong password for me</button>
+    <div class="gen hidden" id="e-gen">
+      <div class="r"><span>Length <b id="e-len-v">16</b></span><input type="range" id="e-len" min="8" max="40" value="16"></div>
+      <div class="r"><label><input type="checkbox" id="e-sym" checked>Symbols</label><label><input type="checkbox" id="e-num" checked>Numbers</label><span style="flex:1"></span><button class="btn" id="e-gen-go" style="padding:9px 14px;font-size:14px">New</button></div>
+    </div>
+    <div><div class="lbl">Website (optional)</div><div class="field"><input id="e-url" placeholder="e.g. mail.google.com" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div>
+    <div><div class="lbl" id="e-nl">Notes (optional)</div><div class="field"><textarea id="e-notes" autocomplete="off" spellcheck="false"></textarea></div></div>
+    <div class="msg" id="e-msg"></div>
+    <div class="btns"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="e-save">Save</button></div>
+    <button class="btn danger hidden" id="e-del">Delete this account</button>
+  </div>
+</div>
+
+<!-- settings -->
+<div class="sheet" id="st">
+  <div class="grab"></div>
+  <h2><span>Settings</span></h2>
+  <div class="body">
+    <button class="set hidden" id="st-fp"><svg width="26" height="26"><use href="#i-fp"/></svg><span class="t">Unlock with fingerprint<small id="st-fp-s">Open Tijori with your fingerprint. Your master password still works too.</small></span><span class="sw" id="st-fp-sw"></span></button>
+    <div class="set" style="flex-direction:column;align-items:stretch;gap:10px"><span class="t">Lock automatically<small id="st-al-s">Tijori locks after this long without being used.</small></span>
+      <div class="seg" id="st-al"><button data-m="1">1 min</button><button data-m="3">3 min</button><button data-m="5">5 min</button><button data-m="15">15 min</button></div></div>
+    <button class="set" id="st-bk"><svg width="26" height="26"><use href="#i-up"/></svg><span class="t">Save a backup<small>Saves a locked file (choose Google Drive). Only your master password opens it.</small></span></button>
+    <button class="set" id="st-rs"><svg width="26" height="26"><use href="#i-down"/></svg><span class="t">Load a backup<small>Adds accounts from a Tijori backup file, for example the one from your other device.</small></span></button>
+    <button class="set" id="st-cp"><svg width="26" height="26"><use href="#i-key"/></svg><span class="t">Change master password</span></button>
+    <button class="set" id="st-up"><svg width="26" height="26"><use href="#i-refresh"/></svg><span class="t">Check for updates<small id="st-ver"></small></span></button>
+    <div class="meta" id="st-last"></div>
+  </div>
+</div>
+
+<!-- change master password -->
+<div class="sheet" id="cp">
+  <div class="grab"></div>
+  <h2><span>Change master password</span></h2>
+  <div class="body">
+    <div class="field"><input id="cp-old" type="password" placeholder="Current master password" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="eye" data-eye="cp-old"><svg width="22" height="22"><use href="#i-eye"/></svg></button></div>
+    <div class="field"><input id="cp-new" type="password" placeholder="New master password" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="eye" data-eye="cp-new"><svg width="22" height="22"><use href="#i-eye"/></svg></button></div>
+    <div class="meter"><i id="cp-meter"></i></div>
+    <div class="field"><input id="cp-new2" type="password" placeholder="Type the new one again" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="eye" data-eye="cp-new2"><svg width="22" height="22"><use href="#i-eye"/></svg></button></div>
+    <div class="hint">Write the new one on paper too. Backups you saved before still open with the <b>old</b> password, so save a new backup after this.</div>
+    <div class="msg" id="cp-msg"></div>
+    <div class="btns"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="cp-go">Change</button></div>
+  </div>
+</div>
+
+<!-- password for a backup file -->
+<div class="sheet" id="ip">
+  <div class="grab"></div>
+  <h2><span>Open backup</span></h2>
+  <div class="body">
+    <div class="hint">Enter the master password that was used when this backup was saved. Usually that's your current one.</div>
+    <div class="field"><input id="ip-pw" type="password" placeholder="Master password of the backup" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="eye" data-eye="ip-pw"><svg width="22" height="22"><use href="#i-eye"/></svg></button></div>
+    <div class="msg" id="ip-msg"></div>
+    <div class="btns"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="ip-go">Open</button></div>
+  </div>
+</div>
+
+<!-- yes / no -->
+<div class="sheet" id="cf">
+  <div class="grab"></div>
+  <h2><span id="cf-h"></span></h2>
+  <div class="body">
+    <div class="hint" id="cf-t" style="font-size:15px;color:var(--text)"></div>
+    <div class="btns"><button class="btn ghost" data-close id="cf-no">Cancel</button><button class="btn" id="cf-yes">OK</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="busy" id="busy"><div class="spin"></div><div id="busy-t">Unlocking…</div></div>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-logo" viewBox="0 0 96 96">
+      <rect x="6" y="10" width="84" height="76" rx="16" fill="#1d2d33" stroke="#d9a441" stroke-width="4"/>
+      <rect x="16" y="20" width="64" height="56" rx="9" fill="none" stroke="#3b5058" stroke-width="3"/>
+      <circle cx="48" cy="48" r="16" fill="none" stroke="#d9a441" stroke-width="4"/>
+      <circle cx="48" cy="48" r="4.5" fill="#d9a441"/>
+      <path d="M48 32v6M48 58v6M32 48h6M58 48h6" stroke="#d9a441" stroke-width="4" stroke-linecap="round"/>
+      <rect x="20" y="84" width="12" height="6" rx="2" fill="#d9a441"/><rect x="64" y="84" width="12" height="6" rx="2" fill="#d9a441"/>
+    </symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-fp" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6.5 4.6A9 9 0 0 1 20.6 9"/><path d="M3.6 8.6A9 9 0 0 0 3 12c0 1.4.3 2.7.8 3.9"/><path d="M7 19.5c-1-1.9-1.5-4-1.5-6.5a6.5 6.5 0 0 1 13 0v.5"/><path d="M12 13c0 3 .7 5.7 2 8"/><path d="M9 13a3 3 0 0 1 6 0c0 2.4.4 4.3 1.3 6"/><path d="M18.6 17c.3 1.2.8 2.3 1.4 3.2"/><path d="M9.5 21c-.8-1.8-1.3-4.3-1.3-6.8"/></g></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10.5" width="16" height="11" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11.2 11.8L20 3M16.5 6.5l2.5 2.5M14 9l2 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V5.5A2.5 2.5 0 0 0 13.5 3h-7A2.5 2.5 0 0 0 4 5.5v9A2.5 2.5 0 0 0 6.5 17H8" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.7-4.3L4 8.5M4 4v4.5h4.5M4 13a8 8 0 0 0 14.7 4.3l1.3-1.8M20 20v-4.5h-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<script>
+'use strict';
+(() => {
+// =====================================================================
+//  Platform: Android app, Windows app, or a plain browser (for testing)
+// =====================================================================
+const A = window.TijoriAndroid, W = window.tijoriPC;
+const waiting = {};
+let seq = 0;
+// The Android app answers slow jobs (file picker, fingerprint) by calling __tj(id, result).
+window.__tj = (id, res) => { const f = waiting[id]; if (f) { delete waiting[id]; f(res); } };
+const androidAsk = (fn, ...args) => new Promise((res) => { const id = 'c' + (++seq); waiting[id] = res; A[fn](...args, id); });
+
+const P = {
+  kind: A ? 'android' : W ? 'pc' : 'web',
+  async load() { if (A) return A.load() || null; if (W) return (await W.load()) || null; return localStorage.getItem('tijori.vault'); },
+  async save(s) {
+    if (A) return A.save(s) === 'ok';
+    if (W) return await W.save(s);
+    localStorage.setItem('tijori.vault', s); return true;
+  },
+  copy(t) {
+    if (A) return A.copy(t);
+    if (W) return W.copy(t);
+    try { navigator.clipboard.writeText(t); } catch (e) { /* ignore */ }
+  },
+  async saveBackup(name, text) {
+    if (A) return androidAsk('saveBackup', name, text);
+    if (W) return await W.saveBackup(name, text);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'application/octet-stream' })); a.download = name; a.click();
+    return 'saved';
+  },
+  async openBackup() {
+    if (A) return androidAsk('openBackup');
+    if (W) return await W.openBackup();
+    return new Promise((res) => {
+      const i = document.createElement('input'); i.type = 'file';
+      i.onchange = () => { const f = i.files[0]; if (!f) return res(''); f.text().then(res, () => res('')); };
+      i.click();
+    });
+  },
+  bioStatus() { return A && A.bioStatus ? A.bioStatus() : 'none'; },   // none | noenroll | ready
+  bioOn() { return !!(A && A.bioEnabled && A.bioEnabled()); },
+  bioEnable(keyB64) { return androidAsk('bioEnable', keyB64); },        // ok | cancel | error:…
+  bioUnlock() { return androidAsk('bioUnlock'); },                      // key:… | cancel | invalid | error:…
+  bioDisable() { if (A) A.bioDisable(); },
+  async version() { if (A) return A.version(); if (W) return 'build ' + String(await W.version()).split('.').pop(); return 'browser preview'; },
+  checkUpdates() { if (A) A.checkUpdates(); else if (W) W.checkUpdates(); else toast('Updates work in the installed app.'); },
+};
+
+// Small settings that are not secret (wrong-password count, last time the password was typed).
+const meta = {
+  get() { try { return JSON.parse(localStorage.getItem('tijori.meta')) || {}; } catch (e) { return {}; } },
+  set(o) { localStorage.setItem('tijori.meta', JSON.stringify(Object.assign(meta.get(), o))); },
+};
+
+// =====================================================================
+//  Encryption
+//  master password --PBKDF2-SHA256 (600,000 rounds)--> key that locks the vault key
+//  vault key (random, 256-bit) --AES-256-GCM--> all accounts
+// =====================================================================
+const enc = new TextEncoder(), dec = new TextDecoder();
+const ITER = 600000;
+const b64 = (buf) => { const a = new Uint8Array(buf); let s = ''; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const rand = (n) => crypto.getRandomValues(new Uint8Array(n));
+
+async function kekFrom(pw, salt, iter) {
+  const base = await crypto.subtle.importKey('raw', enc.encode(pw.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function seal(key, bytes, aad) {
+  const iv = rand(12);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(aad) }, key, bytes);
+  return { iv: b64(iv), ct: b64(ct) };
+}
+async function unseal(key, box, aad) {
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(box.iv), additionalData: enc.encode(aad) }, key, unb64(box.ct)));
+}
+const importDek = (raw) => crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, true, ['encrypt', 'decrypt']);
+const exportDek = async (dek) => new Uint8Array(await crypto.subtle.exportKey('raw', dek));
+
+async function wrapFor(pw, raw) {
+  const salt = rand(16);
+  const kek = await kekFrom(pw, salt, ITER);
+  return { kdf: { name: 'PBKDF2', hash: 'SHA-256', iter: ITER, salt: b64(salt) }, wrap: await seal(kek, raw, 'tijori-key') };
+}
+function validFile(f) {
+  return f && f.app === 'tijori' && f.kdf && f.kdf.name === 'PBKDF2' && f.kdf.iter >= 100000 && f.wrap && f.data;
+}
+/** Returns {dek, vault} or null if the password is wrong. */
+async function openWithPassword(file, pw) {
+  const kek = await kekFrom(pw, unb64(file.kdf.salt), file.kdf.iter);
+  let raw;
+  try { raw = await unseal(kek, file.wrap, 'tijori-key'); } catch (e) { return null; }
+  const dek = await importDek(raw);
+  raw.fill(0);
+  return { dek, vault: JSON.parse(dec.decode(await unseal(dek, file.data, 'tijori-data'))) };
+}
+async function openWithKey(file, rawB64) {
+  try {
+    const raw = unb64(rawB64);
+    const dek = await importDek(raw);
+    raw.fill(0);
+    return { dek, vault: JSON.parse(dec.decode(await unseal(dek, file.data, 'tijori-data'))) };
+  } catch (e) { return null; }
+}
+
+// =====================================================================
+//  State
+// =====================================================================
+let file = null;      // the locked file as stored on the device
+let dek = null;       // vault key, only while unlocked
+let vault = null;     // accounts, only while unlocked
+let external = false; // a file picker is open, so leaving the app must not lock it
+let lastUse = Date.now();
+let filter = 'all';
+
+const CATS = {
+  email: { name: 'Email & Google', short: 'Email', color: 'var(--email)', user: 'Email address', notes: 'Notes (recovery phone, recovery email…)' },
+  social: { name: 'Social media', short: 'Social', color: 'var(--social)', user: 'Username, email or phone', notes: 'Notes (optional)' },
+  bank: { name: 'Banking', short: 'Banking', color: 'var(--bank)', user: 'Username, customer ID or card', notes: 'Notes (account number, PIN, security questions…)' },
+  other: { name: 'Other', short: 'Other', color: 'var(--other)', user: 'Username or email', notes: 'Notes (optional)' },
+};
+const ORDER = ['email', 'social', 'bank', 'other'];
+const live = () => (vault ? vault.entries.filter((e) => !e.deleted) : []);
+const uid = () => b64(rand(12)).replace(/[+/=]/g, '');
+
+// =====================================================================
+//  Helpers
+// =====================================================================
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let toastT = 0;
+function toast(t, ms) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), ms || 2200); }
+function busy(on, t) { $('busy-t').textContent = t || 'Unlocking…'; $('busy').classList.toggle('on', on); }
+function show(id) { document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id)); }
+const sheets = [];
+function openSheet(id) { closeAllSheets(true); sheets.push(id); $(id).classList.add('on'); $('veil').classList.add('on'); const b = $(id).querySelector('.body'); if (b) b.scrollTop = 0; }
+function closeSheet() { const id = sheets.pop(); if (id) $(id).classList.remove('on'); if (!sheets.length) $('veil').classList.remove('on'); }
+function closeAllSheets(keepVeil) { while (sheets.length) $(sheets.pop()).classList.remove('on'); if (!keepVeil) $('veil').classList.remove('on'); }
+$('veil').onclick = () => closeSheet();
+document.querySelectorAll('[data-close]').forEach((b) => (b.onclick = () => closeSheet()));
+document.querySelectorAll('[data-eye]').forEach((b) => {
+  b.onclick = (ev) => {
+    ev.preventDefault();
+    const i = $(b.dataset.eye); const showIt = i.type === 'password';
+    i.type = showIt ? 'text' : 'password';
+    b.querySelector('use').setAttribute('href', showIt ? '#i-eyeoff' : '#i-eye');
+  };
+});
+function resetEyes(root) {
+  (root || document).querySelectorAll('[data-eye]').forEach((b) => { $(b.dataset.eye).type = 'password'; b.querySelector('use').setAttribute('href', '#i-eye'); });
+}
+function confirmBox(title, text, yes, danger) {
+  return new Promise((res) => {
+    $('cf-h').textContent = title; $('cf-t').innerHTML = text;
+    $('cf-yes').textContent = yes || 'OK';
+    $('cf-yes').className = 'btn' + (danger ? ' danger' : '');
+    const prev = sheets.slice();
+    openSheet('cf');
+    const done = (v) => { closeSheet(); prev.forEach((id) => { sheets.push(id); $(id).classList.add('on'); $('veil').classList.add('on'); }); res(v); };
+    $('cf-yes').onclick = () => done(true);
+    $('cf-no').onclick = () => done(false);
+  });
+}
+
+function strength(pw) {
+  if (!pw) return { score: 0, text: '' };
+  let pool = 0;
+  if (/[a-z]/.test(pw)) pool += 26;
+  if (/[A-Z]/.test(pw)) pool += 26;
+  if (/[0-9]/.test(pw)) pool += 10;
+  if (/[^a-zA-Z0-9]/.test(pw)) pool += 33;
+  const uniq = new Set(pw).size;
+  const bits = Math.min(pw.length, uniq * 1.5) * Math.log2(Math.max(pool, 2));
+  if (pw.length < 10) return { score: Math.min(25, bits / 3), text: 'Too short: use at least 10 characters.' };
+  if (bits < 50) return { score: 40, text: 'Weak: make it longer.' };
+  if (bits < 70) return { score: 70, text: 'Good.' };
+  return { score: 100, text: 'Strong.' };
+}
+function paintMeter(el, pw) {
+  const s = strength(pw);
+  el.style.width = s.score + '%';
+  el.style.background = s.score < 50 ? 'var(--bad)' : s.score < 80 ? 'var(--accent)' : 'var(--ok)';
+  return s;
+}
+
+function genPassword(len, sym, num) {
+  const lower = 'abcdefghijkmnopqrstuvwxyz', upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ', digits = '23456789', syms = '!@#$%^&*-_=+?';
+  const sets = [lower, upper]; if (num) sets.push(digits); if (sym) sets.push(syms);
+  const all = sets.join('');
+  const pick = (chars) => { const lim = 256 - (256 % chars.length); for (;;) { const b = rand(1)[0]; if (b < lim) return chars[b % chars.length]; } };
+  for (;;) {
+    let p = ''; for (let i = 0; i < len; i++) p += pick(all);
+    if (sets.every((s) => [...p].some((c) => s.includes(c)))) return p;
+  }
+}
+
+// =====================================================================
+//  Saving
+// =====================================================================
+async function persist() {
+  file.data = await seal(dek, enc.encode(JSON.stringify(vault)), 'tijori-data');
+  const ok = await P.save(JSON.stringify(file));
+  if (!ok) toast('Could not save. Please try again.', 3500);
+  return ok;
+}
+
+// =====================================================================
+//  First-time setup
+// =====================================================================
+$('s-pw').oninput = () => { const s = paintMeter($('s-meter'), $('s-pw').value); $('s-hint').textContent = s.text || 'Use at least 10 characters. Four or five random words work well.'; };
+$('s-go').onclick = async () => {
+  const pw = $('s-pw').value, pw2 = $('s-pw2').value, m = $('s-msg');
+  if (pw.length < 10) return (m.textContent = 'Use at least 10 characters.');
+  if (strength(pw).score < 50) return (m.textContent = 'This password is too easy to guess. Make it longer.');
+  if (pw !== pw2) return (m.textContent = "The two passwords don't match.");
+  if (!$('s-ok').checked) return (m.textContent = 'Please write it on paper first, then tick the box.');
+  m.textContent = '';
+  busy(true, 'Creating your Tijori…');
+  try {
+    const raw = rand(32);
+    dek = await importDek(raw);
+    const w = await wrapFor(pw, raw);
+    raw.fill(0);
+    vault = { v: 1, entries: [], settings: { autoLock: 3 } };
+    file = { app: 'tijori', v: 1, kdf: w.kdf, wrap: w.wrap, data: null };
+    if (!(await persist())) throw new Error('save');
+    meta.set({ fails: 0, until: 0, lastPw: Date.now() });
+    $('s-pw').value = $('s-pw2').value = '';
+    busy(false);
+    enterMain();
+    offerFingerprint();
+  } catch (e) {
+    busy(false); dek = vault = file = null;
+    m.textContent = 'Something went wrong. Please try again.';
+  }
+};
+
+// =====================================================================
+//  Lock screen
+// =====================================================================
+const WEEK = 7 * 24 * 3600 * 1000;
+let lockTick = 0;
+function waitLeft() { const u = meta.get().until || 0; return Math.max(0, u - Date.now()); }
+function paintLock() {
+  const left = waitLeft(), m = $('l-msg');
+  clearInterval(lockTick);
+  if (left > 0) {
+    const tick = () => {
+      const l = waitLeft();
+      if (l <= 0) { clearInterval(lockTick); m.className = 'msg'; m.textContent = ''; $('l-go').disabled = false; return; }
+      const s = Math.ceil(l / 1000);
+      m.className = 'msg'; m.textContent = 'Too many wrong tries. Wait ' + (s >= 60 ? Math.ceil(s / 60) + ' min' : s + ' s') + '.';
+    };
+    $('l-go').disabled = true; tick(); lockTick = setInterval(tick, 1000);
+  } else { $('l-go').disabled = false; }
+
+  const mt = meta.get();
+  const weekly = Date.now() - (mt.lastPw || 0) > WEEK;
+  const canBio = P.bioOn() && P.bioStatus() === 'ready' && !weekly;
+  $('l-fp').classList.toggle('hidden', !canBio);
+  $('l-sub').textContent = P.bioOn() && weekly
+    ? 'Type your master password this time. Tijori asks once a week, so you never forget it.'
+    : canBio ? 'Use your fingerprint or enter your master password.' : 'Enter your master password.';
+  return canBio;
+}
+function lock() {
+  if (!dek && !vault) return;
+  dek = null; vault = null;
+  closeAllSheets();
+  $('m-list').innerHTML = ''; $('v-body').innerHTML = ''; $('m-q').value = '';
+  ['e-title', 'e-user', 'e-pass', 'e-url', 'e-notes', 'cp-old', 'cp-new', 'cp-new2', 'ip-pw', 'l-pw'].forEach((id) => ($(id).value = ''));
+  resetEyes();
+  show('lock');
+  paintLock();
+}
+async function unlockPw() {
+  if (waitLeft() > 0) return;
+  const pw = $('l-pw').value, m = $('l-msg');
+  if (!pw) { m.className = 'msg'; m.textContent = 'Enter your master password.'; return; }
+  busy(true);
+  let r = null;
+  try { r = await openWithPassword(file, pw); } catch (e) { r = null; }
+  busy(false);
+  if (!r) {
+    const mt = meta.get(); const fails = (mt.fails || 0) + 1;
+    // After 5 wrong tries, wait 30 s, then 1, 5, 15 and 60 minutes.
+    const waits = [0, 0, 0, 0, 0, 30, 60, 300, 900, 3600];
+    const w = waits[Math.min(fails, waits.length - 1)] * 1000;
+    meta.set({ fails, until: w ? Date.now() + w : 0 });
+    $('l-pw').value = '';
+    m.className = 'msg';
+    m.textContent = fails < 5 ? 'Wrong password. ' + (5 - fails) + (5 - fails === 1 ? ' try' : ' tries') + ' left before a waiting time.' : '';
+    paintLock();
+    return;
+  }
+  meta.set({ fails: 0, until: 0, lastPw: Date.now() });
+  $('l-pw').value = ''; m.textContent = '';
+  dek = r.dek; vault = r.vault;
+  enterMain();
+}
+async function unlockBio() {
+  if (waitLeft() > 0) return;
+  const res = await P.bioUnlock();
+  const m = $('l-msg');
+  if (res && res.startsWith('key:')) {
+    busy(true);
+    const r = await openWithKey(file, res.slice(4));
+    busy(false);
+    if (r) { meta.set({ fails: 0, until: 0 }); dek = r.dek; vault = r.vault; enterMain(); return; }
+    P.bioDisable();
+    m.className = 'msg'; m.textContent = 'Fingerprint unlock stopped working. Enter your master password, then switch it on again in Settings.';
+  } else if (res === 'invalid') {
+    P.bioDisable();
+    m.className = 'msg'; m.textContent = 'A fingerprint was added or removed on this phone, so fingerprint unlock was switched off for safety. Enter your master password, then switch it on again in Settings.';
+  } else if (res && res.startsWith('error')) {
+    m.className = 'msg'; m.textContent = res.slice(6) || 'Fingerprint did not work. Enter your master password.';
+  }
+  paintLock();
+}
+$('l-go').onclick = unlockPw;
+$('l-pw').onkeydown = (e) => { if (e.key === 'Enter') unlockPw(); };
+$('l-fp').onclick = unlockBio;
+
+// =====================================================================
+//  Main list
+// =====================================================================
+function enterMain() {
+  show('main'); lastUse = Date.now(); filter = 'all'; render();
+}
+function render() {
+  if (!vault) return;
+  const all = live();
+  const counts = { all: all.length }; ORDER.forEach((c) => (counts[c] = all.filter((e) => e.cat === c).length));
+  $('m-chips').innerHTML = [['all', 'All']].concat(ORDER.map((c) => [c, CATS[c].short]))
+    .map(([k, n]) => `<button class="chip${filter === k ? ' on' : ''}" data-f="${k}">${n}<b>${counts[k]}</b></button>`).join('');
+  $('m-chips').querySelectorAll('.chip').forEach((b) => (b.onclick = () => { filter = b.dataset.f; render(); }));
+
+  const q = $('m-q').value.trim().toLowerCase();
+  const items = all.filter((e) => (filter === 'all' || e.cat === filter)
+      && (!q || [e.title, e.user, e.url, e.notes].some((x) => String(x || '').toLowerCase().includes(q))))
+    .sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }));
+  const list = $('m-list');
+  if (!all.length) {
+    list.innerHTML = '<div class="empty">No accounts yet.<br>Tap <b>+</b> to add your first one, or load a backup from Settings.</div>';
+    return;
+  }
+  if (!items.length) { list.innerHTML = '<div class="empty">Nothing found.</div>'; return; }
+  list.innerHTML = items.map((e) => `<div class="row" data-id="${esc(e.id)}">
+      <div class="av" style="background:${CATS[e.cat].color}">${esc((e.title.trim()[0] || '?').toUpperCase())}</div>
+      <div class="t"><div class="n">${esc(e.title)}</div><div class="u">${esc(e.user || CATS[e.cat].name)}</div></div>
+      ${e.pass ? `<button class="k" data-copy="${esc(e.id)}" title="Copy password"><svg width="24" height="24"><use href="#i-key"/></svg></button>` : ''}
+    </div>`).join('');
+  list.querySelectorAll('.row').forEach((r) => (r.onclick = (ev) => {
+    const c = ev.target.closest('[data-copy]');
+    const e = vault.entries.find((x) => x.id === r.dataset.id);
+    if (!e) return;
+    if (c) copyIt(e.pass, 'Password copied'); else view(e);
+  }));
+}
+$('m-q').oninput = render;
+$('m-lock').onclick = lock;
+
+function copyIt(text, what) {
+  P.copy(text);
+  toast(what + '. It will be cleared in 30 seconds.');
+}
+
+// ---------- view ----------
+let viewing = null;
+function view(e) {
+  viewing = e;
+  $('v-av').textContent = (e.title.trim()[0] || '?').toUpperCase();
+  $('v-av').style.background = CATS[e.cat].color;
+  $('v-title').textContent = e.title;
+  const parts = [];
+  const kv = (label, val, opts) => `<div class="kv"><div class="v"><small>${label}</small><div class="${opts.cls || ''}" ${opts.id ? `id="${opts.id}"` : ''}>${val}</div></div>${opts.btns || ''}</div>`;
+  const copyBtn = (k) => `<button class="icon-btn" data-c="${k}" title="Copy"><svg width="22" height="22"><use href="#i-copy"/></svg></button>`;
+  if (e.user) parts.push(kv(CATS[e.cat].user, esc(e.user), { btns: copyBtn('user') }));
+  if (e.pass) parts.push(kv('Password', '••••••••••', { cls: 'mono', id: 'v-pass',
+    btns: `<button class="icon-btn" id="v-eye" title="Show"><svg width="22" height="22"><use href="#i-eye"/></svg></button>` + copyBtn('pass') }));
+  if (e.url) parts.push(kv('Website', esc(e.url), { btns: copyBtn('url') }));
+  if (e.notes) parts.push(kv('Notes', esc(e.notes), { cls: 'notes', btns: copyBtn('notes') }));
+  parts.push(`<div class="meta">${CATS[e.cat].name} · changed ${new Date(e.updated).toLocaleDateString()}</div>`);
+  $('v-body').innerHTML = parts.join('');
+  $('v-body').querySelectorAll('[data-c]').forEach((b) => (b.onclick = () => {
+    const k = b.dataset.c;
+    copyIt(e[k], { user: 'Username copied', pass: 'Password copied', url: 'Website copied', notes: 'Notes copied' }[k]);
+  }));
+  const eye = $('v-eye');
+  if (eye) eye.onclick = () => {
+    const el = $('v-pass'); const on = el.dataset.on === '1';
+    el.textContent = on ? '••••••••••' : e.pass; el.dataset.on = on ? '0' : '1';
+    eye.querySelector('use').setAttribute('href', on ? '#i-eye' : '#i-eyeoff');
+  };
+  openSheet('v');
+}
+$('v-edit').onclick = () => edit(viewing);
+
+// ---------- add / edit ----------
+let editing = null, editCat = 'email';
+function paintCats() {
+  $('e-cats').innerHTML = ORDER.map((c) => `<button class="cat${c === editCat ? ' on' : ''}" data-c="${c}">${CATS[c].short}</button>`).join('');
+  $('e-cats').querySelectorAll('.cat').forEach((b) => (b.onclick = () => { editCat = b.dataset.c; paintCats(); }));
+  $('e-ul').textContent = CATS[editCat].user;
+  $('e-nl').textContent = CATS[editCat].notes;
+}
+function edit(e) {
+  editing = e || null;
+  editCat = e ? e.cat : (filter !== 'all' ? filter : 'email');
+  $('e-h').textContent = e ? 'Edit account' : 'Add account';
+  $('e-title').value = e ? e.title : '';
+  $('e-user').value = e ? e.user : '';
+  $('e-pass').value = e ? e.pass : '';
+  $('e-url').value = e ? e.url : '';
+  $('e-notes').value = e ? e.notes : '';
+  $('e-msg').textContent = '';
+  $('e-gen').classList.add('hidden');
+  $('e-del').classList.toggle('hidden', !e);
+  resetEyes($('e'));
+  paintCats();
+  openSheet('e');
+  if (!e) setTimeout(() => $('e-title').focus(), 50);
+}
+$('m-add').onclick = () => edit(null);
+$('e-gen-t').onclick = () => { $('e-gen').classList.remove('hidden'); newPw(); };
+function newPw() {
+  $('e-pass').value = genPassword(+$('e-len').value, $('e-sym').checked, $('e-num').checked);
+  $('e-pass').type = 'text';
+  document.querySelector('[data-eye="e-pass"] use').setAttribute('href', '#i-eyeoff');
+}
+$('e-gen-go').onclick = newPw;
+$('e-len').oninput = () => { $('e-len-v').textContent = $('e-len').value; newPw(); };
+$('e-sym').onchange = newPw; $('e-num').onchange = newPw;
+$('e-save').onclick = async () => {
+  const title = $('e-title').value.trim();
+  if (!title) { $('e-msg').textContent = 'Give it a name, for example "Gmail (personal)".'; return; }
+  const now = Date.now();
+  const data = { cat: editCat, title, user: $('e-user').value.trim(), pass: $('e-pass').value, url: $('e-url').value.trim(), notes: $('e-notes').value.trim(), updated: now };
+  let e = editing;
+  if (e) Object.assign(e, data);
+  else { e = Object.assign({ id: uid(), created: now }, data); vault.entries.push(e); }
+  if (await persist()) {
+    closeAllSheets(); render(); toast(editing ? 'Saved' : 'Added');
+  }
+};
+$('e-del').onclick = async () => {
+  const e = editing; if (!e) return;
+  if (!(await confirmBox('Delete account?', `Delete <b>${esc(e.title)}</b> from Tijori? This can't be undone.`, 'Delete', true))) return;
+  // Keep a small marker so a backup from the other device doesn't bring it back.
+  Object.keys(e).forEach((k) => { if (!['id', 'created'].includes(k)) delete e[k]; });
+  Object.assign(e, { deleted: true, updated: Date.now(), title: '', cat: 'other' });
+  if (await persist()) { closeAllSheets(); render(); toast('Deleted'); }
+};
+
+// =====================================================================
+//  Settings
+// =====================================================================
+async function openSettings() {
+  const st = P.bioStatus();
+  $('st-fp').classList.toggle('hidden', st === 'none');
+  $('st-fp-sw').classList.toggle('on', P.bioOn());
+  $('st-fp-s').textContent = st === 'noenroll'
+    ? 'Add a fingerprint in your phone settings first (Settings → Security).'
+    : 'Open Tijori with your fingerprint. Tijori still asks for the master password once a week.';
+  paintAutoLock();
+  $('st-al-s').textContent = P.kind === 'android'
+    ? 'Tijori always locks when you leave it. It also locks after this long without being used.'
+    : 'Tijori locks when you minimise it, and after this long without being used.';
+  $('st-ver').textContent = 'Tijori ' + (await P.version());
+  const lb = meta.get().lastBackup;
+  $('st-last').textContent = lb ? 'Last backup saved: ' + new Date(lb).toLocaleString() : 'You have not saved a backup yet.';
+  openSheet('st');
+}
+$('m-set').onclick = openSettings;
+function paintAutoLock() {
+  const v = (vault.settings && vault.settings.autoLock) || 3;
+  $('st-al').querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.m === v));
+}
+$('st-al').querySelectorAll('button').forEach((b) => (b.onclick = async () => {
+  vault.settings = Object.assign(vault.settings || {}, { autoLock: +b.dataset.m });
+  paintAutoLock(); await persist();
+}));
+
+async function enableFingerprint() {
+  const raw = await exportDek(dek);
+  const keyB64 = b64(raw); raw.fill(0);
+  external = true;
+  const r = await P.bioEnable(keyB64);
+  external = false; lastUse = Date.now();
+  if (r === 'ok') { toast('Fingerprint unlock is on'); return true; }
+  if (r && r.startsWith('error')) toast(r.slice(6) || "Fingerprint couldn't be switched on.", 3500);
+  return false;
+}
+$('st-fp').onclick = async () => {
+  if (P.bioStatus() === 'noenroll') { toast('Add a fingerprint in your phone settings first.', 3000); return; }
+  if (P.bioOn()) { P.bioDisable(); toast('Fingerprint unlock is off'); }
+  else await enableFingerprint();
+  $('st-fp-sw').classList.toggle('on', P.bioOn());
+};
+async function offerFingerprint() {
+  if (P.bioStatus() !== 'ready' || P.bioOn()) return;
+  if (await confirmBox('Use your fingerprint?', 'Open Tijori with your fingerprint instead of typing the master password every time. Tijori will still ask for the master password once a week so you never forget it.', 'Yes, use fingerprint')) {
+    await enableFingerprint();
+  }
+}
+
+// ---------- backup ----------
+$('st-bk').onclick = async () => {
+  const d = new Date();
+  const name = `Tijori-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.tijori`;
+  external = true;
+  const r = await P.saveBackup(name, JSON.stringify(file));
+  external = false; lastUse = Date.now();
+  if (r === 'saved') { meta.set({ lastBackup: Date.now() }); toast('Backup saved. It opens only with your master password.', 3000); closeSheet(); }
+  else if (r && r !== 'cancel') toast('The backup could not be saved.', 3000);
+};
+let pending = null;
+$('st-rs').onclick = async () => {
+  external = true;
+  const text = await P.openBackup();
+  external = false; lastUse = Date.now();
+  if (!text) return;
+  let f = null;
+  try { f = JSON.parse(text); } catch (e) { f = null; }
+  if (!validFile(f)) { toast("That file isn't a Tijori backup.", 3000); return; }
+  pending = f;
+  $('ip-pw').value = ''; $('ip-msg').textContent = '';
+  openSheet('ip');
+  setTimeout(() => $('ip-pw').focus(), 50);
+};
+$('ip-go').onclick = async () => {
+  const pw = $('ip-pw').value; if (!pw || !pending) return;
+  busy(true, 'Opening the backup…');
+  let r = null;
+  try { r = await openWithPassword(pending, pw); } catch (e) { r = null; }
+  busy(false);
+  if (!r) { $('ip-msg').textContent = "That password doesn't open this backup."; return; }
+  $('ip-pw').value = '';
+  let added = 0, updated = 0;
+  for (const x of r.vault.entries || []) {
+    if (!x || !x.id) continue;
+    const mine = vault.entries.find((e) => e.id === x.id);
+    if (!mine) { vault.entries.push(x); if (!x.deleted) added++; }
+    else if ((x.updated || 0) > (mine.updated || 0)) { Object.keys(mine).forEach((k) => delete mine[k]); Object.assign(mine, x); updated++; }
+  }
+  pending = null;
+  if (await persist()) {
+    closeAllSheets(); render();
+    toast(added || updated ? `Done: ${added} added, ${updated} updated.` : 'Everything in that backup is already here.', 3500);
+  }
+};
+$('ip-pw').onkeydown = (e) => { if (e.key === 'Enter') $('ip-go').click(); };
+
+// ---------- change master password ----------
+$('st-cp').onclick = () => { ['cp-old', 'cp-new', 'cp-new2'].forEach((i) => ($(i).value = '')); $('cp-msg').textContent = ''; paintMeter($('cp-meter'), ''); resetEyes($('cp')); openSheet('cp'); };
+$('cp-new').oninput = () => paintMeter($('cp-meter'), $('cp-new').value);
+$('cp-go').onclick = async () => {
+  const o = $('cp-old').value, n = $('cp-new').value, n2 = $('cp-new2').value, m = $('cp-msg');
+  if (n.length < 10) return (m.textContent = 'Use at least 10 characters.');
+  if (strength(n).score < 50) return (m.textContent = 'The new password is too easy to guess. Make it longer.');
+  if (n !== n2) return (m.textContent = "The two new passwords don't match.");
+  busy(true, 'Changing the password…');
+  try {
+    const check = await openWithPassword(file, o);
+    if (!check) { busy(false); m.textContent = 'The current master password is wrong.'; return; }
+    const raw = await exportDek(dek);
+    const w = await wrapFor(n, raw); raw.fill(0);
+    const old = { kdf: file.kdf, wrap: file.wrap };
+    file.kdf = w.kdf; file.wrap = w.wrap;
+    if (!(await persist())) { Object.assign(file, old); busy(false); m.textContent = 'Could not save. Your old password still works.'; return; }
+    meta.set({ lastPw: Date.now() });
+    busy(false); closeAllSheets();
+    toast('Master password changed. Save a new backup now.', 3500);
+  } catch (e) { busy(false); m.textContent = 'Something went wrong. Your old password still works.'; }
+};
+
+$('st-up').onclick = () => P.checkUpdates();
+
+// =====================================================================
+//  Auto-lock
+// =====================================================================
+['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach((ev) => document.addEventListener(ev, () => (lastUse = Date.now()), { passive: true }));
+setInterval(() => {
+  if (!vault || external) return;
+  const min = (vault.settings && vault.settings.autoLock) || 3;
+  if (Date.now() - lastUse > min * 60000) lock();
+}, 5000);
+document.addEventListener('visibilitychange', () => { if (document.hidden && !external) lock(); });
+// The Android app calls this when Tijori goes to the background.
+window.tijoriStop = () => { if (!external) lock(); };
+// Android back button: close the open panel. Returns true if it did something.
+window.tijoriBack = () => { if (sheets.length) { closeSheet(); return true; } return false; };
+
+// =====================================================================
+//  Start
+// =====================================================================
+(async () => {
+  let text = null;
+  try { text = await P.load(); } catch (e) { text = null; }
+  let f = null;
+  if (text) { try { f = JSON.parse(text); } catch (e) { f = null; } }
+  if (validFile(f)) {
+    file = f; show('lock');
+    if (paintLock() && waitLeft() <= 0) setTimeout(unlockBio, 250);
+    else setTimeout(() => $('l-pw').focus(), 100);
+  } else if (text) {
+    // The saved file can't be read. Let the user start again and then load their backup.
+    show('setup');
+    $('s-msg').className = 'msg';
+    $('s-msg').textContent = "Tijori's saved file couldn't be read. Set a master password again, then use Settings → Load a backup.";
+  } else {
+    show('setup');
+  }
+})();
+})();
+</script>
+</body>
+</html>

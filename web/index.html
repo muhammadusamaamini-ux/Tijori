@@ -200,7 +200,7 @@ header .title svg{width:30px;height:30px}
   <h2><span id="e-h">Add account</span></h2>
   <div class="body">
     <div><div class="lbl">Type</div><div class="cats" id="e-cats"></div></div>
-    <div><div class="lbl">Name</div><div class="field"><input id="e-title" placeholder="e.g. Gmail (personal), HBL, Facebook" autocomplete="off" spellcheck="false"></div></div>
+    <div><div class="lbl" id="e-tl">Name</div><div class="field"><input id="e-title" placeholder="e.g. Gmail (personal), HBL, Facebook" autocomplete="off" spellcheck="false"></div></div>
     <div><div class="lbl" id="e-ul">Email or username</div><div class="field"><input id="e-user" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div>
     <div><div class="lbl">Password</div><div class="field"><input id="e-pass" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="eye" data-eye="e-pass"><svg width="22" height="22"><use href="#i-eye"/></svg></button></div></div>
     <button class="btn ghost" id="e-gen-t">Make a strong password for me</button>
@@ -426,13 +426,19 @@ let filter = 'all';
 const CATS = {
   email: { name: 'Email & Google', short: 'Email', color: 'var(--email)', user: 'Email address', notes: 'Notes (recovery phone, recovery email…)' },
   social: { name: 'Social media', short: 'Social', color: 'var(--social)', user: 'Username, email or phone', notes: 'Notes (optional)' },
-  bank: { name: 'Banking', short: 'Banking', color: 'var(--bank)', user: 'Username, customer ID or card', notes: 'Notes (optional)' },
+  bank: { name: 'Banking', short: 'Banking', color: 'var(--bank)', user: 'Username, customer ID or card', notes: 'Notes (optional)',
+    title: 'Bank name', ph: 'e.g. ABL Bank, HBL, Meezan Bank' },
   other: { name: 'Other', short: 'Other', color: 'var(--other)', user: 'Username or email', notes: 'Notes (optional)' },
 };
 const ORDER = ['email', 'social', 'bank', 'other'];
+// Boxes that are already there, ready to fill, when you add or edit this type: [name, hidden?]
+// Empty boxes are never saved, so they don't change anything you already have.
+const PRESET = {
+  bank: [['Account number', 0], ['IBAN', 0], ['Card number', 1], ['ATM PIN', 1], ['PIN', 1]],
+};
 // One-tap details for each type: [name, hidden?]
 const QUICK = {
-  bank: [['Card number', 1], ['ATM PIN', 1], ['Security code (CVV)', 1], ['Expiry date', 0], ['App PIN', 1], ['Transaction PIN', 1], ['Account number / IBAN', 0]],
+  bank: [['Security code (CVV)', 1], ['Expiry date', 0], ['App PIN', 1], ['Transaction PIN', 1], ['Branch code', 0], ['Registered mobile number', 0]],
   email: [['Recovery email', 0], ['Recovery phone', 0], ['Backup codes', 1]],
   social: [['Phone number', 0], ['Recovery email', 0], ['Backup codes', 1]],
   other: [['PIN', 1], ['Security question', 0], ['Answer', 1]],
@@ -761,10 +767,22 @@ function addField(label, hidden) {
   const row = rows[rows.length - 1];
   (label ? row.querySelector('.val input') : row.querySelector('.lab')).focus();
 }
+function addPresets() {
+  xf = xf.filter((f) => !(f.preset && !f.value.trim()));   // drop untouched boxes of the previous type
+  const have = new Set(xf.map((f) => f.label.trim().toLowerCase()));
+  const old = have.has('account number / iban');           // older entries kept both in one detail
+  (PRESET[editCat] || []).forEach(([n, h]) => {
+    if (have.has(n.toLowerCase())) return;
+    if (old && (n === 'Account number' || n === 'IBAN')) return;
+    xf.push({ id: uid(), label: n, value: '', hidden: !!h, preset: true });
+  });
+}
 function paintCats() {
   $('e-cats').innerHTML = ORDER.map((c) => `<button class="cat${c === editCat ? ' on' : ''}" data-c="${c}">${CATS[c].short}</button>`).join('');
-  $('e-cats').querySelectorAll('.cat').forEach((b) => (b.onclick = () => { editCat = b.dataset.c; paintCats(); }));
+  $('e-cats').querySelectorAll('.cat').forEach((b) => (b.onclick = () => { editCat = b.dataset.c; addPresets(); paintCats(); }));
   $('e-ul').textContent = CATS[editCat].user;
+  $('e-tl').textContent = CATS[editCat].title || 'Name';
+  $('e-title').placeholder = CATS[editCat].ph || 'e.g. Gmail (personal), HBL, Facebook';
   paintXf();
   $('e-nl').textContent = CATS[editCat].notes;
 }
@@ -778,6 +796,7 @@ function edit(e) {
   $('e-url').value = e ? e.url : '';
   $('e-notes').value = e ? e.notes : '';
   xf = e && e.fields ? e.fields.map((f) => Object.assign({}, f)) : [];
+  addPresets();
   $('e-msg').textContent = '';
   $('e-gen').classList.add('hidden');
   $('e-del').classList.toggle('hidden', !e);

@@ -65,7 +65,10 @@ header .title svg{width:30px;height:30px}
 .chip{flex:none;padding:8px 13px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14px;color:var(--muted);white-space:nowrap}
 .chip.on{background:var(--accent);border-color:var(--accent);color:var(--ink);font-weight:700}
 .chip b{font-weight:600;opacity:.75;margin-left:4px}
-.list{flex:1;overflow-y:auto;padding:6px 14px 110px}
+.list{flex:1;overflow-y:auto;padding:6px 14px 110px;touch-action:pan-y}
+@keyframes slideL{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes slideR{from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}}
+.list.slL{animation:slideL .18s ease-out}.list.slR{animation:slideR .18s ease-out}
 .row{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:11px 8px 11px 12px;margin-bottom:9px}
 .row:active{background:var(--card)}
 .av{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:18px;color:var(--ink);flex:none}
@@ -688,6 +691,36 @@ function render() {
   }));
 }
 $('m-q').oninput = render;
+
+// Swipe the list left or right to move to the next or previous category.
+function stepFilter(dir) {
+  const keys = ['all'].concat(ORDER);
+  const i = keys.indexOf(filter) + dir;
+  if (i < 0 || i >= keys.length) return;
+  filter = keys[i];
+  render();
+  const list = $('m-list');
+  list.classList.remove('slL', 'slR'); void list.offsetWidth;
+  list.classList.add(dir > 0 ? 'slL' : 'slR');
+  list.scrollTop = 0;
+  const on = $('m-chips').querySelector('.chip.on');
+  if (on) on.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+}
+(() => {
+  let x0 = null, y0 = 0, t0 = 0;
+  const area = $('m-list');
+  area.addEventListener('touchstart', (ev) => {
+    if (ev.touches.length !== 1 || sheets.length) { x0 = null; return; }
+    x0 = ev.touches[0].clientX; y0 = ev.touches[0].clientY; t0 = Date.now();
+  }, { passive: true });
+  area.addEventListener('touchend', (ev) => {
+    if (x0 == null) return;
+    const t = ev.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5 || Date.now() - t0 > 800) return;
+    stepFilter(dx < 0 ? 1 : -1);
+  }, { passive: true });
+})();
 $('m-lock').onclick = lock;
 
 function copyIt(text, what) {

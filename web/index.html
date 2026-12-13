@@ -201,7 +201,9 @@ header .title svg{width:30px;height:30px}
   <div class="body">
     <div><div class="lbl">Type</div><div class="cats" id="e-cats"></div></div>
     <div><div class="lbl" id="e-tl">Name</div><div class="field"><input id="e-title" placeholder="e.g. Gmail (personal), HBL, Facebook" autocomplete="off" spellcheck="false"></div></div>
-    <div><div class="lbl" id="e-ul">Email or username</div><div class="field"><input id="e-user" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div>
+    <div><div class="lbl" style="display:flex;align-items:center;gap:8px"><span id="e-ul" style="flex:1">Email or username</span>
+        <button class="pill" id="e-uh" title="Hide the username"><svg width="14" height="14"><use href="#i-lock"/></svg>Visible</button></div>
+      <div class="field"><input id="e-user" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="eye hidden" id="e-ueye" data-eye="e-user"><svg width="22" height="22"><use href="#i-eye"/></svg></button></div></div>
     <div><div class="lbl">Password</div><div class="field"><input id="e-pass" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="eye" data-eye="e-pass"><svg width="22" height="22"><use href="#i-eye"/></svg></button></div></div>
     <button class="btn ghost" id="e-gen-t">Make a strong password for me</button>
     <div class="gen hidden" id="e-gen">
@@ -443,6 +445,8 @@ const QUICK = {
   social: [['Phone number', 0], ['Recovery email', 0], ['Backup codes', 1]],
   other: [['PIN', 1], ['Security question', 0], ['Answer', 1]],
 };
+// Banking usernames are hidden unless you switch them to Visible; other types are visible unless you hide them.
+const userHid = (e) => (e.userHidden != null ? !!e.userHidden : e.cat === 'bank');
 const clipSec = () => (vault && vault.settings && vault.settings.clipSec) || 30;
 const live = () => (vault ? vault.entries.filter((e) => !e.deleted) : []);
 const uid = () => b64(rand(12)).replace(/[+/=]/g, '');
@@ -673,7 +677,7 @@ function render() {
   if (!items.length) { list.innerHTML = '<div class="empty">Nothing found.</div>'; return; }
   list.innerHTML = items.map((e) => `<div class="row" data-id="${esc(e.id)}">
       <div class="av" style="background:${CATS[e.cat].color}">${esc((e.title.trim()[0] || '?').toUpperCase())}</div>
-      <div class="t"><div class="n">${esc(e.title)}</div><div class="u">${esc(e.user || CATS[e.cat].name)}</div></div>
+      <div class="t"><div class="n">${esc(e.title)}</div><div class="u">${esc((!userHid(e) && e.user) || CATS[e.cat].name)}</div></div>
       ${e.pass ? `<button class="k" data-copy="${esc(e.id)}" title="Copy password"><svg width="24" height="24"><use href="#i-key"/></svg></button>` : ''}
     </div>`).join('');
   list.querySelectorAll('.row').forEach((r) => (r.onclick = (ev) => {
@@ -701,7 +705,10 @@ function view(e) {
   const parts = [];
   const kv = (label, val, opts) => `<div class="kv"><div class="v"><small>${label}</small><div class="${opts.cls || ''}" ${opts.id ? `id="${opts.id}"` : ''}>${val}</div></div>${opts.btns || ''}</div>`;
   const copyBtn = (k) => `<button class="icon-btn" data-c="${k}" title="Copy"><svg width="22" height="22"><use href="#i-copy"/></svg></button>`;
-  if (e.user) parts.push(kv(CATS[e.cat].user, esc(e.user), { btns: copyBtn('user') }));
+  if (e.user) parts.push(userHid(e)
+    ? kv(CATS[e.cat].user, '••••••', { cls: 'mono', id: 'v-user',
+      btns: `<button class="icon-btn" id="v-ueye" title="Show"><svg width="22" height="22"><use href="#i-eye"/></svg></button>` + copyBtn('user') })
+    : kv(CATS[e.cat].user, esc(e.user), { btns: copyBtn('user') }));
   if (e.pass) parts.push(kv('Password', '••••••••••', { cls: 'mono', id: 'v-pass',
     btns: `<button class="icon-btn" id="v-eye" title="Show"><svg width="22" height="22"><use href="#i-eye"/></svg></button>` + copyBtn('pass') }));
   (e.fields || []).forEach((f, i) => {
@@ -723,6 +730,12 @@ function view(e) {
     el.textContent = on ? '••••••' : e.fields[i].value; el.dataset.on = on ? '0' : '1';
     b.querySelector('use').setAttribute('href', on ? '#i-eye' : '#i-eyeoff');
   }));
+  const ueye = $('v-ueye');
+  if (ueye) ueye.onclick = () => {
+    const el = $('v-user'); const on = el.dataset.on === '1';
+    el.textContent = on ? '••••••' : e.user; el.dataset.on = on ? '0' : '1';
+    ueye.querySelector('use').setAttribute('href', on ? '#i-eye' : '#i-eyeoff');
+  };
   const eye = $('v-eye');
   if (eye) eye.onclick = () => {
     const el = $('v-pass'); const on = el.dataset.on === '1';
@@ -735,6 +748,15 @@ $('v-edit').onclick = () => edit(viewing);
 
 // ---------- add / edit ----------
 let editing = null, editCat = 'email';
+let editUserHid = false, userHidSet = false;   // userHidSet: you tapped the switch yourself
+function paintUserHid() {
+  const b = $('e-uh');
+  b.classList.toggle('on', editUserHid); b.lastChild.textContent = editUserHid ? 'Hidden' : 'Visible';
+  $('e-user').type = editUserHid ? 'password' : 'text';
+  $('e-ueye').classList.toggle('hidden', !editUserHid);
+  $('e-ueye').querySelector('use').setAttribute('href', '#i-eye');
+}
+$('e-uh').onclick = () => { editUserHid = !editUserHid; userHidSet = true; paintUserHid(); };
 let xf = [];
 function paintXf() {
   $('e-xf').innerHTML = xf.map((f, i) => `<div class="xf" data-i="${i}">
@@ -779,7 +801,7 @@ function addPresets() {
 }
 function paintCats() {
   $('e-cats').innerHTML = ORDER.map((c) => `<button class="cat${c === editCat ? ' on' : ''}" data-c="${c}">${CATS[c].short}</button>`).join('');
-  $('e-cats').querySelectorAll('.cat').forEach((b) => (b.onclick = () => { editCat = b.dataset.c; addPresets(); paintCats(); }));
+  $('e-cats').querySelectorAll('.cat').forEach((b) => (b.onclick = () => { editCat = b.dataset.c; if (!userHidSet) { editUserHid = editCat === 'bank'; paintUserHid(); } addPresets(); paintCats(); }));
   $('e-ul').textContent = CATS[editCat].user;
   $('e-tl').textContent = CATS[editCat].title || 'Name';
   $('e-title').placeholder = CATS[editCat].ph || 'e.g. Gmail (personal), HBL, Facebook';
@@ -792,6 +814,7 @@ function edit(e) {
   $('e-h').textContent = e ? 'Edit account' : 'Add account';
   $('e-title').value = e ? e.title : '';
   $('e-user').value = e ? e.user : '';
+  editUserHid = userHid(e || { cat: editCat }); userHidSet = !!(e && e.userHidden != null);
   $('e-pass').value = e ? e.pass : '';
   $('e-url').value = e ? e.url : '';
   $('e-notes').value = e ? e.notes : '';
@@ -801,6 +824,7 @@ function edit(e) {
   $('e-gen').classList.add('hidden');
   $('e-del').classList.toggle('hidden', !e);
   resetEyes($('e'));
+  paintUserHid();
   paintCats();
   openSheet('e');
   if (!e) setTimeout(() => $('e-title').focus(), 50);
@@ -820,7 +844,7 @@ $('e-save').onclick = async () => {
   const title = $('e-title').value.trim();
   if (!title) { $('e-msg').textContent = 'Give it a name, for example "Gmail (personal)".'; return; }
   const now = Date.now();
-  const data = { cat: editCat, title, user: $('e-user').value.trim(), pass: $('e-pass').value, url: $('e-url').value.trim(), notes: $('e-notes').value.trim(), updated: now,
+  const data = { cat: editCat, title, user: $('e-user').value.trim(), userHidden: editUserHid, pass: $('e-pass').value, url: $('e-url').value.trim(), notes: $('e-notes').value.trim(), updated: now,
     fields: xf.map((f) => ({ id: f.id, label: f.label.trim() || 'Detail', value: f.value.trim(), hidden: !!f.hidden })).filter((f) => f.value) };
   let e = editing;
   if (e) Object.assign(e, data);

@@ -72,6 +72,13 @@ jobs:
         run: >
           node -e "const m=require('child_process').execSync('git log -1 --pretty=%B').toString().split(/\r?\n/).filter(l=>!/^(Co-Authored-By|Claude-Session):/.test(l)).join('\n').trim();require('fs').writeFileSync('resources/release-notes.md', m || 'Improvements')"
 
+      - name: Build the Windows Hello helper (fingerprint / PIN unlock)
+        working-directory: pc
+        run: |
+          set -o pipefail
+          /c/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe -nologo -target:winexe -platform:x64 -optimize -out:resources/TijoriHello.exe hello/TijoriHello.cs 2>&1 | tee pc-hello.log
+          ls -la resources/TijoriHello.exe
+
       - name: Install
         working-directory: pc
         run: |
@@ -101,6 +108,7 @@ jobs:
           name: Failed build ${{ github.run_number }} (log only)
           body: This build failed. The logs are attached. Not an app update.
           files: |
+            pc/pc-hello.log
             pc/pc-install.log
             pc/pc-build.log
           prerelease: true

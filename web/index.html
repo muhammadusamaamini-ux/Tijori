@@ -352,14 +352,30 @@ const P = {
       i.click();
     });
   },
-  bioStatus() { return A && A.bioStatus ? A.bioStatus() : 'none'; },   // none | noenroll | ready
-  bioOn() { return !!(A && A.bioEnabled && A.bioEnabled()); },
-  bioEnable(keyB64) { return androidAsk('bioEnable', keyB64); },        // ok | cancel | error:…
-  bioUnlock() { return androidAsk('bioUnlock'); },                      // key:… | cancel | invalid | error:…
-  bioDisable() { if (A) A.bioDisable(); },
+  // Fingerprint on the phone; Windows Hello (fingerprint, face or PIN) on the PC.
+  pcBio: { status: 'none', enabled: false },
+  async prepare() {
+    if (W && W.helloStatus) { try { P.pcBio = await W.helloStatus(); } catch (e) { /* keep none */ } }
+  },
+  bioStatus() { if (A && A.bioStatus) return A.bioStatus(); if (W) return P.pcBio.status; return 'none'; },   // none | noenroll | ready
+  bioOn() { if (A && A.bioEnabled) return !!A.bioEnabled(); if (W) return !!P.pcBio.enabled; return false; },
+  async bioEnable(keyB64) {                                                  // ok | cancel | error:…
+    if (W) { const r = await W.helloEnable(keyB64); if (r === 'ok') P.pcBio.enabled = true; return r; }
+    return androidAsk('bioEnable', keyB64);
+  },
+  bioUnlock() { return W ? W.helloUnlock() : androidAsk('bioUnlock'); },  // key:… | cancel | invalid | error:…
+  bioDisable() { if (A) A.bioDisable(); if (W) { P.pcBio.enabled = false; W.helloDisable(); } },
   async version() { if (A) return A.version(); if (W) return 'build ' + String(await W.version()).split('.').pop(); return 'browser preview'; },
   checkUpdates() { if (A) A.checkUpdates(); else if (W) W.checkUpdates(); else toast('Updates work in the installed app.'); },
 };
+
+const BIO = W
+  ? { name: 'Windows Hello', use: 'Use Windows Hello', how: 'your fingerprint or Windows PIN', on: 'Windows Hello unlock is on', off: 'Windows Hello unlock is off',
+      setup: 'Set up Windows Hello first: Windows Settings → Accounts → Sign-in options.',
+      reset: 'Windows Hello unlock was reset. Enter your master password, then switch it on again in Settings.' }
+  : { name: 'Fingerprint', use: 'Use fingerprint', how: 'your fingerprint', on: 'Fingerprint unlock is on', off: 'Fingerprint unlock is off',
+      setup: 'Add a fingerprint in your phone settings first (Settings → Security).',
+      reset: 'A fingerprint was added or removed on this phone, so fingerprint unlock was switched off for safety. Enter your master password, then switch it on again in Settings.' };
 
 // Small settings that are not secret (wrong-password count, last time the password was typed).
 const meta = {
@@ -592,7 +608,7 @@ function paintLock() {
   $('l-fp').classList.toggle('hidden', !canBio);
   $('l-sub').textContent = P.bioOn() && weekly
     ? 'Type your master password this time. Tijori asks once a week, so you never forget it.'
-    : canBio ? 'Use your fingerprint or enter your master password.' : 'Enter your master password.';
+    : canBio ? 'Use ' + BIO.how + ', or enter your master password.' : 'Enter your master password.';
   return canBio;
 }
 function lock() {
@@ -630,6 +646,8 @@ async function unlockPw() {
   $('l-pw').value = ''; m.textContent = '';
   dek = r.dek; vault = r.vault;
   enterMain();
+  // Offer fingerprint / Windows Hello once, if it's available and not switched on yet.
+  if (P.bioStatus() === 'ready' && !P.bioOn() && !meta.get().askedBio) { meta.set({ askedBio: true }); offerFingerprint(); }
 }
 async function unlockBio() {
   if (waitLeft() > 0) return;
@@ -641,12 +659,12 @@ async function unlockBio() {
     busy(false);
     if (r) { meta.set({ fails: 0, until: 0 }); dek = r.dek; vault = r.vault; enterMain(); return; }
     P.bioDisable();
-    m.className = 'msg'; m.textContent = 'Fingerprint unlock stopped working. Enter your master password, then switch it on again in Settings.';
+    m.className = 'msg'; m.textContent = BIO.name + ' unlock stopped working. Enter your master password, then switch it on again in Settings.';
   } else if (res === 'invalid') {
     P.bioDisable();
-    m.className = 'msg'; m.textContent = 'A fingerprint was added or removed on this phone, so fingerprint unlock was switched off for safety. Enter your master password, then switch it on again in Settings.';
+    m.className = 'msg'; m.textContent = BIO.reset;
   } else if (res && res.startsWith('error')) {
-    m.className = 'msg'; m.textContent = res.slice(6) || 'Fingerprint did not work. Enter your master password.';
+    m.className = 'msg'; m.textContent = res.slice(6) || BIO.name + ' did not work. Enter your master password.';
   }
   paintLock();
 }
@@ -906,8 +924,8 @@ async function openSettings() {
   $('st-fp').classList.toggle('hidden', st === 'none');
   $('st-fp-sw').classList.toggle('on', P.bioOn());
   $('st-fp-s').textContent = st === 'noenroll'
-    ? 'Add a fingerprint in your phone settings first (Settings → Security).'
-    : 'Open Tijori with your fingerprint. Tijori still asks for the master password once a week.';
+    ? BIO.setup
+    : 'Open Tijori with ' + BIO.how + '. Tijori still asks for the master password once a week.';
   paintAutoLock(); paintClip();
   $('st-al-s').textContent = P.kind === 'android'
     ? 'Tijori always locks when you leave it. It also locks after this long without being used.'
@@ -940,19 +958,19 @@ async function enableFingerprint() {
   external = true;
   const r = await P.bioEnable(keyB64);
   external = false; lastUse = Date.now();
-  if (r === 'ok') { toast('Fingerprint unlock is on'); return true; }
-  if (r && r.startsWith('error')) toast(r.slice(6) || "Fingerprint couldn't be switched on.", 3500);
+  if (r === 'ok') { toast(BIO.on); return true; }
+  if (r && r.startsWith('error')) toast(r.slice(6) || BIO.name + " couldn't be switched on.", 3500);
   return false;
 }
 $('st-fp').onclick = async () => {
-  if (P.bioStatus() === 'noenroll') { toast('Add a fingerprint in your phone settings first.', 3000); return; }
-  if (P.bioOn()) { P.bioDisable(); toast('Fingerprint unlock is off'); }
+  if (P.bioStatus() === 'noenroll') { toast(BIO.setup, 3500); return; }
+  if (P.bioOn()) { P.bioDisable(); toast(BIO.off); }
   else await enableFingerprint();
   $('st-fp-sw').classList.toggle('on', P.bioOn());
 };
 async function offerFingerprint() {
   if (P.bioStatus() !== 'ready' || P.bioOn()) return;
-  if (await confirmBox('Use your fingerprint?', 'Open Tijori with your fingerprint instead of typing the master password every time. Tijori will still ask for the master password once a week so you never forget it.', 'Yes, use fingerprint')) {
+  if (await confirmBox(W ? 'Use Windows Hello?' : 'Use your fingerprint?', 'Open Tijori with ' + BIO.how + ' instead of typing the master password every time. Tijori will still ask for the master password once a week so you never forget it.', W ? 'Yes, use Windows Hello' : 'Yes, use fingerprint')) {
     await enableFingerprint();
   }
 }
@@ -1050,6 +1068,9 @@ window.tijoriBack = () => { if (sheets.length) { closeSheet(); return true; } re
 (async () => {
   let text = null;
   try { text = await P.load(); } catch (e) { text = null; }
+  await P.prepare();
+  $('l-fp').lastChild.textContent = BIO.use;
+  $('st-fp').querySelector('.t').firstChild.textContent = W ? 'Unlock with Windows Hello' : 'Unlock with fingerprint';
   let f = null;
   if (text) { try { f = JSON.parse(text); } catch (e) { f = null; } }
   if (validFile(f)) {

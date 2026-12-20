@@ -58,6 +58,12 @@
     ],
     "releaseInfo": {
       "releaseNotesFile": "resources/release-notes.md"
-    }
+    },
+    "extraResources": [
+      {
+        "from": "resources/TijoriHello.exe",
+        "to": "TijoriHello.exe"
+      }
+    ]
   }
 }

@@ -1,5 +1,6 @@
 // Tijori for Windows — main process: the window, the locked vault file, backups, clipboard and app updates.
-const { app, BrowserWindow, ipcMain, dialog, Notification, Menu, clipboard, session } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Notification, Menu, clipboard, session, safeStorage } = require('electron');
+const { execFile } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 
@@ -60,6 +61,64 @@ app.whenReady().then(() => {
 app.on('window-all-closed', () => app.quit());
 
 ipcMain.handle('app:version', () => app.getVersion());
+
+// ---------- Windows Hello (fingerprint, face or PIN) ----------
+// The vault key is locked by Windows (DPAPI, tied to this Windows account on this PC) and stored in hello.bin.
+// Tijori only unlocks it after Windows Hello says "verified" (TijoriHello.exe, see pc/hello).
+const helloExe = () => (app.isPackaged
+  ? path.join(process.resourcesPath, 'TijoriHello.exe')
+  : path.join(__dirname, '..', 'resources', 'TijoriHello.exe'));
+const helloFile = () => dataFile('hello.bin');
+// Windows Hello answers: 0 verified/ready, 1 no device, 2 not set up, 3 blocked by policy, 4 busy, 5 too many tries, 6 cancelled
+function runHello(args) {
+  return new Promise((resolve) => {
+    if (process.platform !== 'win32' || !fs.existsSync(helloExe())) return resolve(-1);
+    execFile(helloExe(), args, { windowsHide: true, timeout: 300000 }, (err, out) => {
+      const n = parseInt(String(out || '').trim(), 10);
+      resolve(Number.isNaN(n) ? -1 : n);
+    });
+  });
+}
+function hwndOf(w) {
+  const b = w.getNativeWindowHandle();
+  return (b.length >= 8 ? b.readBigUInt64LE(0) : BigInt(b.readUInt32LE(0))).toString();
+}
+async function verifyHello(text) {
+  if (!win) return -1;
+  win.show(); win.focus();
+  return runHello(['verify', hwndOf(win), text]);
+}
+const helloText = (n) => ({
+  1: 'Windows Hello is not available on this PC.',
+  2: 'Set up Windows Hello first: Windows Settings → Accounts → Sign-in options.',
+  3: 'Windows Hello is switched off on this PC.',
+  4: 'Windows Hello is busy. Try again.',
+  5: 'Too many tries. Use your master password.',
+}[n] || 'Windows Hello did not work. Use your master password.');
+
+ipcMain.handle('hello:status', async () => {
+  const n = await runHello(['check']);
+  const status = n === 0 ? 'ready' : n === 2 ? 'noenroll' : 'none';
+  return { status, enabled: status !== 'none' && fs.existsSync(helloFile()) };
+});
+ipcMain.handle('hello:enable', async (e, keyB64) => {
+  if (!safeStorage.isEncryptionAvailable()) return 'error:Windows could not protect the key on this PC.';
+  const n = await verifyHello('Switch on Windows Hello for Tijori');
+  if (n === 6) return 'cancel';
+  if (n !== 0) return 'error:' + helloText(n);
+  try { fs.writeFileSync(helloFile(), safeStorage.encryptString(String(keyB64))); return 'ok'; } catch (err) { return 'error:Could not save. Try again.'; }
+});
+ipcMain.handle('hello:unlock', async () => {
+  if (!fs.existsSync(helloFile())) return 'invalid';
+  const n = await verifyHello('Unlock Tijori');
+  if (n === 6) return 'cancel';
+  if (n !== 0) return 'error:' + helloText(n);
+  try { return 'key:' + safeStorage.decryptString(fs.readFileSync(helloFile())); } catch (err) {
+    try { fs.unlinkSync(helloFile()); } catch (e2) { /* ignore */ }
+    return 'invalid';
+  }
+});
+ipcMain.handle('hello:disable', () => { try { fs.unlinkSync(helloFile()); } catch (err) { /* ignore */ } return true; });
 
 // ---------- the locked vault file ----------
 const vaultFile = () => dataFile('vault.tijori');

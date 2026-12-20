@@ -76,8 +76,10 @@ jobs:
         working-directory: pc
         run: |
           set -o pipefail
-          /c/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe -nologo -target:winexe -platform:x64 -optimize -out:resources/TijoriHello.exe hello/TijoriHello.cs 2>&1 | tee pc-hello.log
-          ls -la resources/TijoriHello.exe
+          cd hello
+          /c/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe -nologo -target:winexe -platform:x64 -optimize -out:TijoriHello.exe TijoriHello.cs 2>&1 | tee ../pc-hello.log
+          mv TijoriHello.exe ../resources/TijoriHello.exe
+          ls -la ../resources/TijoriHello.exe
 
       - name: Install
         working-directory: pc

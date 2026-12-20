@@ -1,5 +1,5 @@
 // Tijori for Windows — main process: the window, the locked vault file, backups, clipboard and app updates.
-const { app, BrowserWindow, ipcMain, dialog, Notification, Menu, clipboard, session, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Notification, Menu, clipboard, session, safeStorage, shell } = require('electron');
 const { execFile } = require('child_process');
 const path = require('path');
 const fs = require('fs');
@@ -61,6 +61,38 @@ app.whenReady().then(() => {
 app.on('window-all-closed', () => app.quit());
 
 ipcMain.handle('app:version', () => app.getVersion());
+
+// ---------- sync between phone and PC ----------
+// Reads and writes the locked vault file in the user's own private GitHub repository.
+// Only that repository's information and its vault.tijori file can be reached from here.
+ipcMain.handle('gh:req', async (e, method, repo, token, apiPath, body) => {
+  const okPath = apiPath === '' || apiPath === '/contents/vault.tijori';
+  if (!['GET', 'PUT'].includes(method) || !/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(String(repo)) || !okPath || (method === 'PUT' && apiPath === '')) {
+    return { status: 0, text: '' };
+  }
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 30000);
+    const r = await fetch('https://api.github.com/repos/' + repo + apiPath, {
+      method,
+      redirect: 'error',
+      cache: 'no-store',
+      signal: ctl.signal,
+      headers: {
+        Authorization: 'Bearer ' + String(token),
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'Tijori',
+        ...(method === 'PUT' ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: method === 'PUT' ? String(body || '') : undefined,
+    });
+    const text = await r.text();
+    clearTimeout(t);
+    return { status: r.status, text };
+  } catch (err) { return { status: 0, text: '' }; }
+});
+ipcMain.handle('link:open', (e, url) => { if (typeof url === 'string' && url.startsWith('https://github.com/')) shell.openExternal(url); });
 
 // ---------- Windows Hello (fingerprint, face or PIN) ----------
 // The vault key is locked by Windows (DPAPI, tied to this Windows account on this PC) and stored in hello.bin.

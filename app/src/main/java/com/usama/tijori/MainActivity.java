@@ -333,6 +333,23 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Sync: talks to the user's private GitHub data repository (see GitHub.java). */
+        @JavascriptInterface
+        public void gh(String method, String repo, String token, String path, String body, String id) {
+            new Thread(() -> answer(id, GitHub.request(method, repo, token, path, body))).start();
+        }
+
+        /** Opens a GitHub page (making the data repository or the sync key) in the browser. */
+        @JavascriptInterface
+        public void openLink(String url) {
+            if (url == null || !url.startsWith("https://github.com/")) return;
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                } catch (Exception ignored) { }
+            });
+        }
+
         @JavascriptInterface
         public String bioStatus() { return fingerprint.status(); }
 

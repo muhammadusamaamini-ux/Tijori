@@ -236,6 +236,7 @@ header .title svg{width:30px;height:30px}
       <div class="seg" id="st-al"><button data-m="1">1 min</button><button data-m="3">3 min</button><button data-m="5">5 min</button><button data-m="15">15 min</button></div></div>
     <div class="set" style="flex-direction:column;align-items:stretch;gap:10px"><span class="t">Clear copied passwords after<small>Copied passwords and hidden details are wiped from the clipboard after this time.</small></span>
       <div class="seg" id="st-cl"><button data-s="10">10 s</button><button data-s="20">20 s</button><button data-s="30">30 s</button><button data-s="60">1 min</button></div></div>
+    <button class="set" id="st-sy"><svg width="26" height="26"><use href="#i-sync"/></svg><span class="t">Sync between phone and PC<small id="st-sy-s">Off</small></span></button>
     <button class="set" id="st-bk"><svg width="26" height="26"><use href="#i-up"/></svg><span class="t">Save a backup<small>Saves a locked file (choose Google Drive). Only your master password opens it.</small></span></button>
     <button class="set" id="st-rs"><svg width="26" height="26"><use href="#i-down"/></svg><span class="t">Load a backup<small>Adds accounts from a Tijori backup file, for example the one from your other device.</small></span></button>
     <button class="set" id="st-cp"><svg width="26" height="26"><use href="#i-key"/></svg><span class="t">Change master password</span></button>
@@ -268,6 +269,45 @@ header .title svg{width:30px;height:30px}
     <div class="field"><input id="ip-pw" type="password" placeholder="Master password of the backup" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="eye" data-eye="ip-pw"><svg width="22" height="22"><use href="#i-eye"/></svg></button></div>
     <div class="msg" id="ip-msg"></div>
     <div class="btns"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="ip-go">Open</button></div>
+  </div>
+</div>
+
+<!-- sync between phone and PC -->
+<div class="sheet" id="sy">
+  <div class="grab"></div>
+  <h2><span>Sync between phone and PC</span></h2>
+  <div class="body">
+    <div id="sy-on">
+      <div class="hint" id="sy-status" style="font-size:15px;color:var(--text)"></div>
+      <div class="btns" style="margin-top:12px"><button class="btn" id="sy-now">Sync now</button></div>
+      <div class="hint" style="margin-top:12px">Tijori syncs by itself when you open it and a few seconds after every change. The copy on GitHub is locked: only your master password opens it.</div>
+      <button class="btn ghost" id="sy-off" style="margin-top:12px;width:100%">Turn off sync on this device</button>
+    </div>
+    <div id="sy-setup">
+      <div class="hint" style="font-size:15px;color:var(--text)">Accounts you add or change on one device appear on the other. Tijori keeps a <b>locked</b> copy in a <b>private</b> GitHub repository of yours. GitHub can't read it, and only your master password opens it.</div>
+      <div class="hint"><b>1.</b> Make your private data repository (once). GitHub opens with the name <b>Tijori-Data</b> and <b>Private</b> already chosen. Just tap <b>Create repository</b>.</div>
+      <button class="btn ghost" id="sy-mkrepo">1. Make the private repository</button>
+      <div class="hint"><b>2.</b> Make a sync key. GitHub opens with everything filled in. Under <b>Repository access</b>, choose <b>Only select repositories → Tijori-Data</b>, then tap <b>Generate token</b> and copy it.</div>
+      <button class="btn ghost" id="sy-mkkey">2. Make a sync key on GitHub</button>
+      <div><div class="lbl">Repository</div><div class="field"><input id="sy-repo" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div>
+      <div><div class="lbl">3. Paste the sync key here</div><div class="field"><input id="sy-key" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="eye" data-eye="sy-key"><svg width="22" height="22"><use href="#i-eye"/></svg></button></div></div>
+      <div class="msg" id="sy-msg"></div>
+      <button class="btn" id="sy-save">Save and sync</button>
+      <div class="hint">Then do the same on your other device. Skip step 1 there, and make a new key in step 2 (each device gets its own key).</div>
+    </div>
+  </div>
+</div>
+
+<!-- join the other device's Tijori -->
+<div class="sheet" id="jn">
+  <div class="grab"></div>
+  <h2><span>Connect to your other device</span></h2>
+  <div class="body">
+    <div class="hint" style="font-size:15px;color:var(--text)">Your other device's Tijori is already syncing. Enter <b>the master password you use on your other device</b> to join it.</div>
+    <div class="hint">Your accounts on this device are kept and added to it. After this, <b>both devices use that master password</b>.</div>
+    <div class="field"><input id="jn-pw" type="password" placeholder="Master password of your other device" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="eye" data-eye="jn-pw"><svg width="22" height="22"><use href="#i-eye"/></svg></button></div>
+    <div class="msg" id="jn-msg"></div>
+    <div class="btns"><button class="btn ghost" data-close>Later</button><button class="btn" id="jn-go">Connect</button></div>
   </div>
 </div>
 
@@ -306,6 +346,7 @@ header .title svg{width:30px;height:30px}
     <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
     <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sync" viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="2" y="9" width="7" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="15" y="9" width="7" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.7-4.3L4 8.5M4 4v4.5h4.5M4 13a8 8 0 0 0 14.7 4.3l1.3-1.8M20 20v-4.5h-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   </defs>
 </svg>
@@ -365,6 +406,17 @@ const P = {
   },
   bioUnlock() { return W ? W.helloUnlock() : androidAsk('bioUnlock'); },  // key:… | cancel | invalid | error:…
   bioDisable() { if (A) A.bioDisable(); if (W) { P.pcBio.enabled = false; W.helloDisable(); } },
+  // Talks to the user's private GitHub data repository. The internet part runs in the app (Java / Windows),
+  // never in this page, and it can only reach that one repository's vault file.
+  async gh(method, repo, token, path, body) {
+    const b = body ? JSON.stringify(body) : '';
+    try {
+      if (A && A.gh) { const r = await androidAsk('gh', method, repo, token, path, b); return JSON.parse(r); }
+      if (W && W.gh) return await W.gh(method, repo, token, path, b);
+    } catch (e) { /* fall through */ }
+    return { status: 0, text: '' };
+  },
+  openLink(url) { if (A && A.openLink) A.openLink(url); else if (W && W.openLink) W.openLink(url); else window.open(url, '_blank'); },
   async version() { if (A) return A.version(); if (W) return 'build ' + String(await W.version()).split('.').pop(); return 'browser preview'; },
   checkUpdates() { if (A) A.checkUpdates(); else if (W) W.checkUpdates(); else toast('Updates work in the installed app.'); },
 };
@@ -545,10 +597,11 @@ function genPassword(len, sym, num) {
 // =====================================================================
 //  Saving
 // =====================================================================
-async function persist() {
+async function persist(noSync) {
   file.data = await seal(dek, enc.encode(JSON.stringify(vault)), 'tijori-data');
   const ok = await P.save(JSON.stringify(file));
   if (!ok) toast('Could not save. Please try again.', 3500);
+  else if (!noSync) syncSoon(3000);
   return ok;
 }
 
@@ -570,7 +623,7 @@ $('s-go').onclick = async () => {
     const w = await wrapFor(pw, raw);
     raw.fill(0);
     vault = { v: 1, entries: [], settings: { autoLock: 3 } };
-    file = { app: 'tijori', v: 1, kdf: w.kdf, wrap: w.wrap, data: null };
+    file = { app: 'tijori', v: 1, kdf: w.kdf, wrap: w.wrap, pwAt: Date.now(), data: null };
     if (!(await persist())) throw new Error('save');
     meta.set({ fails: 0, until: 0, lastPw: Date.now() });
     $('s-pw').value = $('s-pw2').value = '';
@@ -617,6 +670,7 @@ function lock() {
   closeAllSheets();
   $('m-list').innerHTML = ''; $('v-body').innerHTML = ''; $('m-q').value = '';
   $('e-xf').innerHTML = ''; xf = [];
+  joinFile = null; clearTimeout(syncTimer); $('jn-pw').value = ''; $('sy-key').value = '';
   ['e-title', 'e-user', 'e-pass', 'e-url', 'e-notes', 'cp-old', 'cp-new', 'cp-new2', 'ip-pw', 'l-pw'].forEach((id) => ($(id).value = ''));
   resetEyes();
   show('lock');
@@ -677,6 +731,7 @@ $('l-fp').onclick = unlockBio;
 // =====================================================================
 function enterMain() {
   show('main'); lastUse = Date.now(); filter = 'all'; render();
+  syncSoon(400);
 }
 function render() {
   if (!vault) return;
@@ -931,6 +986,7 @@ async function openSettings() {
     ? 'Tijori always locks when you leave it. It also locks after this long without being used.'
     : 'Tijori locks when you minimise it, and after this long without being used.';
   $('st-ver').textContent = 'Tijori ' + (await P.version());
+  setSyncState(syncState, syncMsg);
   const lb = meta.get().lastBackup;
   $('st-last').textContent = lb ? 'Last backup saved: ' + new Date(lb).toLocaleString() : 'You have not saved a backup yet.';
   openSheet('st');
@@ -1007,13 +1063,7 @@ $('ip-go').onclick = async () => {
   busy(false);
   if (!r) { $('ip-msg').textContent = "That password doesn't open this backup."; return; }
   $('ip-pw').value = '';
-  let added = 0, updated = 0;
-  for (const x of r.vault.entries || []) {
-    if (!x || !x.id) continue;
-    const mine = vault.entries.find((e) => e.id === x.id);
-    if (!mine) { vault.entries.push(x); if (!x.deleted) added++; }
-    else if ((x.updated || 0) > (mine.updated || 0)) { Object.keys(mine).forEach((k) => delete mine[k]); Object.assign(mine, x); updated++; }
-  }
+  const { added, updated } = mergeEntries(r.vault.entries);
   pending = null;
   if (await persist()) {
     closeAllSheets(); render();
@@ -1021,6 +1071,180 @@ $('ip-go').onclick = async () => {
   }
 };
 $('ip-pw').onkeydown = (e) => { if (e.key === 'Enter') $('ip-go').click(); };
+
+/** Adds accounts from another copy: new ones are added, and for the same account the newest change wins. */
+function mergeEntries(list) {
+  let added = 0, updated = 0, touched = 0;
+  for (const x of list || []) {
+    if (!x || !x.id) continue;
+    const mine = vault.entries.find((e) => e.id === x.id);
+    if (!mine) { vault.entries.push(JSON.parse(JSON.stringify(x))); touched++; if (!x.deleted) added++; }
+    else if ((x.updated || 0) > (mine.updated || 0)) { Object.keys(mine).forEach((k) => delete mine[k]); Object.assign(mine, JSON.parse(JSON.stringify(x))); touched++; if (!x.deleted) updated++; }
+  }
+  return { added, updated, touched };
+}
+const canon = (v) => Array.isArray(v) ? '[' + v.map(canon).join(',') + ']'
+  : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}' : JSON.stringify(v);
+const sameEntries = (a, b) => canon([...(a || [])].sort((x, y) => String(x.id).localeCompare(String(y.id))))
+  === canon([...(b || [])].sort((x, y) => String(x.id).localeCompare(String(y.id))));
+
+// ---------- sync between phone and PC (through the user's private GitHub repository) ----------
+const SYNC_PATH = '/contents/vault.tijori';
+const syncCfg = () => (vault && vault.settings && vault.settings.sync) || null;
+let syncing = false, syncAgain = false, syncTimer = 0, syncState = 'off', syncMsg = '', joinFile = null;
+function syncSoon(ms) { if (!syncCfg()) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(false), ms); }
+function syncErrText(st) {
+  if (st === 0) return "No internet. Tijori will sync when you're online.";
+  if (st === 401) return "GitHub didn't accept the sync key. Make a new key in Settings → Sync.";
+  if (st === 403) return "The sync key can't change your data repository. Set Contents to “Read and write”.";
+  if (st === 404) return "Can't find the data repository. Check its name, and that the key can use it.";
+  return 'GitHub answered ' + st + '. Tijori will try again.';
+}
+function setSyncState(st, msg) {
+  syncState = st; syncMsg = msg || '';
+  const ls = meta.get().lastSync;
+  const txt = !syncCfg() ? 'Off. Set it up to see the same accounts on phone and PC.'
+    : st === 'busy' ? 'Syncing…'
+    : st === 'join' ? 'Waiting for the master password of your other device.'
+    : st === 'err' ? syncMsg
+    : 'On' + (ls ? ' · last synced ' + new Date(ls).toLocaleString() : '');
+  $('st-sy-s').textContent = txt;
+  $('sy-status').textContent = txt;
+}
+async function syncNow(manual) {
+  const c = syncCfg();
+  if (!c || !dek) return false;
+  if (syncing) { syncAgain = true; return false; }
+  syncing = true; setSyncState('busy');
+  let got = 0, pwChanged = false, pushed = false;
+  try {
+    for (let attempt = 0; ; attempt++) {
+      if (attempt > 3) throw { status: 409 };
+      const r = await P.gh('GET', c.repo, c.token, SYNC_PATH);
+      if (!dek || syncCfg() !== c) return false;   // locked or sync turned off meanwhile
+      let remote = null, sha = null, rv = null;
+      if (r.status === 200) {
+        const j = JSON.parse(r.text); sha = j.sha;
+        remote = JSON.parse(dec.decode(unb64(String(j.content || '').replace(/\s/g, ''))));
+        if (!validFile(remote)) throw { status: -1, msg: "The file in your data repository isn't a Tijori file." };
+        try { rv = JSON.parse(dec.decode(await unseal(dek, remote.data, 'tijori-data'))); } catch (e) { rv = null; }
+        if (!rv) {
+          // The other device's Tijori uses a different key: join it once with its master password.
+          joinFile = remote; setSyncState('join');
+          if (manual || !meta.get().joinAsked) { meta.set({ joinAsked: Date.now() }); openJoin(); }
+          return false;
+        }
+      } else if (r.status !== 404) throw { status: r.status };
+
+      let changed = false;
+      if (rv) {
+        const m = mergeEntries(rv.entries); got += m.added + m.updated; changed = m.touched > 0;
+        if ((remote.pwAt || 0) > (file.pwAt || 0)) {   // the master password was changed on the other device
+          file.kdf = remote.kdf; file.wrap = remote.wrap; file.pwAt = remote.pwAt; changed = true; pwChanged = true;
+        }
+      }
+      if (changed) { if (!(await persist(true))) throw { status: -1, msg: "Couldn't save on this device." }; render(); }
+      const needPush = !rv || !sameEntries(vault.entries, rv.entries) || (file.pwAt || 0) > (remote.pwAt || 0);
+      if (!needPush) break;
+      if (!changed) await persist(true);   // make sure the saved file holds the newest accounts
+      const body = { message: 'Tijori sync', content: b64(enc.encode(JSON.stringify(file))) };
+      if (sha) body.sha = sha;
+      const w = await P.gh('PUT', c.repo, c.token, SYNC_PATH, body);
+      if (w.status === 200 || w.status === 201) { pushed = true; break; }
+      if (w.status === 409 || w.status === 422) continue;   // the other device saved at the same moment: read again and merge
+      throw { status: w.status };
+    }
+    meta.set({ lastSync: Date.now() });
+    setSyncState('ok');
+    if (pwChanged) toast('Your master password was changed on your other device. Use the new one from now on.', 5000);
+    else if (got) toast(got === 1 ? '1 account came from your other device.' : got + ' accounts came from your other device.', 3000);
+    else if (manual) toast(pushed ? 'Synced. Your other device will get the changes.' : 'Everything is up to date.');
+    return true;
+  } catch (e) {
+    const msg = (e && e.msg) || syncErrText(e && typeof e.status === 'number' ? e.status : 0);
+    setSyncState('err', msg);
+    if (manual) toast(msg, 4000);
+    return false;
+  } finally {
+    syncing = false;
+    if (syncAgain) { syncAgain = false; syncSoon(1000); }
+  }
+}
+setInterval(() => { if (vault && syncCfg() && !document.hidden && !external) syncNow(false); }, 120000);
+
+function openSync() {
+  const on = !!syncCfg();
+  $('sy-on').classList.toggle('hidden', !on);
+  $('sy-setup').classList.toggle('hidden', on);
+  if (!on) { $('sy-repo').value = meta.get().syncRepo || 'muhammadusamaamini-ux/Tijori-Data'; $('sy-key').value = ''; $('sy-msg').textContent = ''; resetEyes($('sy')); }
+  setSyncState(syncState === 'busy' ? 'busy' : syncState, syncMsg);
+  openSheet('sy');
+}
+$('st-sy').onclick = openSync;
+$('sy-mkrepo').onclick = () => P.openLink('https://github.com/new?' + new URLSearchParams({ name: 'Tijori-Data', visibility: 'private', description: 'Tijori sync (locked)' }));
+$('sy-mkkey').onclick = () => {
+  const owner = ($('sy-repo').value.trim().split('/')[0]) || '';
+  const q = new URLSearchParams({ name: 'Tijori sync ' + (P.kind === 'pc' ? 'PC' : 'phone') + ' ' + new Date().toISOString().slice(0, 10),
+    description: 'Tijori keeps a locked copy of your accounts in Tijori-Data', expires_in: 'none', contents: 'write' });
+  if (owner) q.set('target_name', owner);
+  P.openLink('https://github.com/settings/personal-access-tokens/new?' + q);
+};
+$('sy-save').onclick = async () => {
+  const repo = $('sy-repo').value.trim().replace(/^https:\/\/github\.com\//, '').replace(/\/+$/, '');
+  const token = $('sy-key').value.trim(), m = $('sy-msg');
+  if (!/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(repo)) return (m.textContent = 'Write the repository as owner/name, for example muhammadusamaamini-ux/Tijori-Data.');
+  if (!token) return (m.textContent = 'Paste the sync key from GitHub.');
+  m.className = 'msg info'; m.textContent = 'Checking with GitHub…';
+  const r = await P.gh('GET', repo, token, '');
+  m.className = 'msg';
+  if (r.status !== 200) return (m.textContent = r.status === 404
+    ? 'The key can’t see ' + repo + '. On GitHub, under Repository access, choose Only select repositories → ' + repo.split('/')[1] + '.'
+    : syncErrText(r.status));
+  let j = {}; try { j = JSON.parse(r.text); } catch (e) { /* ignore */ }
+  if (j.private !== true) return (m.textContent = 'That repository is public. For your safety, Tijori only syncs to a private repository.');
+  if (j.permissions && j.permissions.push === false) return (m.textContent = 'The key can read but not write. Set Contents to “Read and write”.');
+  vault.settings = Object.assign(vault.settings || {}, { sync: { repo, token } });
+  meta.set({ syncRepo: repo, joinAsked: 0 });
+  $('sy-key').value = '';
+  await persist(true);
+  closeAllSheets();
+  toast('Sync is on. Syncing now…');
+  syncNow(true);
+};
+$('sy-now').onclick = () => syncNow(true);
+$('sy-off').onclick = async () => {
+  if (!(await confirmBox('Turn off sync?', 'This device stops syncing. Your accounts stay here, and the locked copy on GitHub stays too.', 'Turn off'))) return;
+  delete vault.settings.sync; await persist(true); setSyncState('off'); closeAllSheets(); toast('Sync is off on this device');
+};
+
+function openJoin() { $('jn-pw').value = ''; $('jn-msg').textContent = ''; resetEyes($('jn')); openSheet('jn'); setTimeout(() => $('jn-pw').focus(), 50); }
+$('jn-go').onclick = async () => {
+  const pw = $('jn-pw').value, m = $('jn-msg');
+  if (!pw || !joinFile) return;
+  busy(true, 'Connecting…');
+  let r = null;
+  try { r = await openWithPassword(joinFile, pw); } catch (e) { r = null; }
+  if (!r) { busy(false); m.textContent = "That password doesn't open your other device's Tijori."; return; }
+  // Take the other device's key and master password, and keep this device's accounts and settings.
+  const mine = vault.entries, settings = vault.settings;
+  dek = r.dek;
+  vault = Object.assign({}, r.vault, { settings });
+  vault.entries = vault.entries || [];
+  const { added } = mergeEntries(mine);
+  file.kdf = joinFile.kdf; file.wrap = joinFile.wrap; file.pwAt = joinFile.pwAt || 0;
+  const ok = await persist(true);
+  busy(false);
+  if (!ok) return;
+  $('jn-pw').value = ''; joinFile = null;
+  meta.set({ lastPw: Date.now(), askedBio: false });
+  const hadBio = P.bioOn();
+  if (hadBio) P.bioDisable();   // it held the old key
+  closeAllSheets(); render();
+  toast('Connected. ' + (added ? (added === 1 ? '1 account' : added + ' accounts') + ' from this device joined the shared Tijori.' : 'Your devices now share one Tijori.'), 4000);
+  await syncNow(false);
+  if (hadBio || P.bioStatus() === 'ready') offerFingerprint();
+};
+$('jn-pw').onkeydown = (e) => { if (e.key === 'Enter') $('jn-go').click(); };
 
 // ---------- change master password ----------
 $('st-cp').onclick = () => { ['cp-old', 'cp-new', 'cp-new2'].forEach((i) => ($(i).value = '')); $('cp-msg').textContent = ''; paintMeter($('cp-meter'), ''); resetEyes($('cp')); openSheet('cp'); };
@@ -1037,7 +1261,8 @@ $('cp-go').onclick = async () => {
     const raw = await exportDek(dek);
     const w = await wrapFor(n, raw); raw.fill(0);
     const old = { kdf: file.kdf, wrap: file.wrap };
-    file.kdf = w.kdf; file.wrap = w.wrap;
+    old.pwAt = file.pwAt;
+    file.kdf = w.kdf; file.wrap = w.wrap; file.pwAt = Date.now();
     if (!(await persist())) { Object.assign(file, old); busy(false); m.textContent = 'Could not save. Your old password still works.'; return; }
     meta.set({ lastPw: Date.now() });
     busy(false); closeAllSheets();

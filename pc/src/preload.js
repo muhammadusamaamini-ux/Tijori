@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld('tijoriPC', {
   copy: (t, ms) => ipcRenderer.invoke('clip:copy', t, ms),
   saveBackup: (name, text) => ipcRenderer.invoke('backup:save', { name, text }),
   openBackup: () => ipcRenderer.invoke('backup:open'),
+  gh: (method, repo, token, apiPath, body) => ipcRenderer.invoke('gh:req', method, repo, token, apiPath, body),
+  openLink: (url) => ipcRenderer.invoke('link:open', url),
   helloStatus: () => ipcRenderer.invoke('hello:status'),
   helloEnable: (keyB64) => ipcRenderer.invoke('hello:enable', keyB64),
   helloUnlock: () => ipcRenderer.invoke('hello:unlock'),
